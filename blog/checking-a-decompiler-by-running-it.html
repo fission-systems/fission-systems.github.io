@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checking a decompiler by running it — Fission</title>
+<meta name="description" content="How Fission's verify command checks decompiled output against the machine code it came from, what it found, and how we check the checker.">
+<meta property="og:title" content="Checking a decompiler by running it">
+<meta property="og:description" content="How Fission's verify command checks decompiled output against the machine code it came from, what it found, and how we check the checker.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/checking-a-decompiler-by-running-it.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+<article>
+<h1>Checking a decompiler by running it</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>A decompiler's output is a claim: <em>this C does what that machine code does.</em> Most ways of grading decompilers do not test that claim. They compare the output with the original source, or with another decompiler's output, by how similar the two look. Similarity is useful for readability, but it can reward wrong code. A function that reads a value one instruction too late can look exactly like the source and still return the wrong number.</p>
+
+<p>So Fission has a <code>verify</code> command that tests the claim directly: run the decompiled function and the original machine code on the same inputs and compare what they do. This post explains how it works, what it found in Fission itself, and how we check that the checker is worth trusting.</p>
+
+<h2>What verify compares</h2>
+
+<p>The ground-truth tier takes the tree the pseudocode was printed from and interprets it. Next to it, Fission's own emulator runs the function's machine code. Both sides get the same arguments, the same memory, and the same value returned from every call the function makes. Then three things are compared:</p>
+
+<ul>
+<li>the return value;</li>
+<li>every call made, in order: which call instruction, and the argument registers;</li>
+<li>every byte stored outside the function's own stack frame.</li>
+</ul>
+
+<p>Calls are stubbed on both sides rather than run. The emulator stops at each call, records its arguments, and continues with a chosen return value, alternating between zero and a pointer to a zeroed buffer. That keeps a check about one function from turning into a check of the whole program.</p>
+
+<pre>fission_cli verify ./a.out --addr 0x1139 --tier ground-truth --json
+fission_cli verify ./a.out --all --tier ground-truth &gt; verify.jsonl</pre>
+
+<p>The answer is <code>equivalent</code>, <code>diverged</code> (with the first difference), <code>unsupported</code> or <code>harness</code>. Where the input is something verify cannot model honestly, it refuses instead of guessing: an incomplete decode, a run that jumps outside the decoded function, or 32-bit PE <code>__stdcall</code>, where the callee cleans the stack. An <code>unsupported</code> is not a pass, and the docs say to report its count next to the <code>diverged</code> count.</p>
+
+<h2>Every verdict carries its denominator</h2>
+
+<p>"Equivalent" means "agreed on every run that was checked." That is only as strong as the number of runs. If the interpreter can run 2 of 64 sampled inputs, an "equivalent" over those 2 is weak evidence, and it should not be counted the same as one over 64.</p>
+
+<p>So the JSON accounts for every run: planned, attempted, checked, agreed, diverged, and each reason a run was skipped. Run <em>n</em> of a seed is always the same input, so any divergence can be replayed from its seed and run number.</p>
+
+<h2>What it found</h2>
+
+<p>In November we ran verify on 689 x86-64 functions from small programs built with <code>zig cc</code> at <code>-O0</code>, <code>-O1</code> and <code>-O2</code>. Most were compiler runtime routines: integer division, float conversion, bit counting. 48 came back <code>diverged</code>. We traced each one by hand: 39 were real decompiler bugs, and 9 were bugs in the verify harness itself.</p>
+
+<p>The 39 fell into five families. Two examples:</p>
+
+<ul>
+<li><strong>A value read at its use instead of its definition.</strong> For <code>sub rax, 5; ja</code>, the jump is taken when the original value is above 5. The output printed <code>x - 5 &gt; 5</code>, comparing a value that had already been changed.</li>
+<li><strong>A mask dropped when it was not redundant.</strong> A normalization rule rewrote <code>(x &amp; m) &lt;&lt; n</code> to a plain cast whenever <code>m</code> looked small enough, which broke byte-swap and bit-reverse routines. The fix (<a href="https://github.com/fission-systems/Fission/pull/850">#850</a>) drops the mask only when it can be shown redundant.</li>
+</ul>
+
+<p>Others were loops inside a single instruction (bit-scan sequences folding to a constant), wrong widths and sign extensions, and values lost at join points. Some are fixed, some are still open. None of them would have shown up as a worse similarity score.</p>
+
+<p>The 9 harness bugs mattered as much. One bound arguments by position and ignored which register a parameter came from. Another read return values from <code>rax</code> only, so float returns in <code>xmm0</code> were never compared. A verifier with bugs like these produces false alarms, and worse, false "equivalent"s.</p>
+
+<h2>Checking the checker</h2>
+
+<p>A verifier that agrees with everything is easy to build. To measure how much verify actually catches, <code>verify --mutate</code> breaks the decompiled tree on purpose and counts how many broken copies each tier notices. There are six kinds of break: flip a comparison, change a constant by one, drop a store, swap call arguments, swap zero- and sign-extension, remove a mask.</p>
+
+<pre>fission_cli verify ./a.out --all --mutate --mutate-sites 2 --runs 64</pre>
+
+<p>On the 13 x86-64 fixtures in Fission's CI verify gate (144 functions, about 3 minutes, identical across two runs):</p>
+
+<div class="tablewrap">
+<table>
+<tr><th>tier</th><th class="n">mutants</th><th class="n">killed</th><th class="n">survived</th><th class="n">kill rate</th></tr>
+<tr><td>ground truth</td><td class="n">214</td><td class="n">139</td><td class="n">67</td><td class="n">67.5%</td></tr>
+<tr><td>concrete (no machine code)</td><td class="n">101</td><td class="n">34</td><td class="n">67</td><td class="n">33.7%</td></tr>
+</table>
+</div>
+<p class="note">Kill rate is killed / (killed + survived). 8 ground-truth mutants were inconclusive and are left out of the rate.</p>
+
+<p>A kill rate is not a grade until someone reads the survivors, so we did. Most were <em>equivalent mutants</em>: edits that do not change behavior. In a clamp function, <code>v &lt; lo</code> and <code>v &lt;= lo</code> return the same value; a widen-then-truncate cast survives a sign swap because the bits that differ are thrown away. Some were sampling gaps: a routine that behaves differently only at <code>-4095</code>, which no random input drew. And some were thin baselines, where the original "equivalent" rested on 2 of 64 runs. Each kind of survivor points at different work: input search for the gaps, flagging for the thin results.</p>
+
+<h2>Checking the oracle</h2>
+
+<p>Every verdict above trusts the emulator to say what the machine code does. <code>--cross-check-oracle</code> tests that trust by running each function's lifted p-code a second time, on a small, independent interpreter, from the emulator's exact entry state, and comparing every general-purpose register at return and every byte stored.</p>
+
+<p>On the same 144 functions and 9,216 planned runs: 76 functions agreed over 4,617 runs, 0 disagreed, and 68 were refused, mostly because the small interpreter does not follow calls. Zero disagreements on that set is a useful result, and the refusals show where it says nothing.</p>
+
+<h2>What it does not do</h2>
+
+<ul>
+<li>Callees are stubbed, so a callee's own side effects, such as an out-parameter it would fill, are absent on both sides and never compared.</li>
+<li>Random inputs miss rare paths. A divergence that needs one specific value can go unseen.</li>
+<li>"Equivalent" over a handful of runs is weak. Read <code>checked_runs</code> before trusting it.</li>
+</ul>
+
+<p>None of that makes it a proof. (The <code>symbolic</code> tier does ask Fission's solver for a proof, but of something narrower: that the printed tree is equivalent to the tree before structuring, for loop-free bodies. It does not look at the machine code.) Against the machine code, verify is a test, and it tells you how much testing it did.</p>
+
+<h2>Try it</h2>
+
+<pre>brew install fission-systems/tap/fission-cli
+fission_cli list ./your-binary
+fission_cli verify ./your-binary --addr 0x... --tier ground-truth --json</pre>
+
+<p>If it reports <code>diverged</code> on your binary, that is a decompiler bug we want to see. An <a href="https://github.com/fission-systems/Fission/issues">issue</a> with the binary and the address is the most useful report there is. The full reference is in the <a href="https://github.com/fission-systems/Fission/blob/main/docs/CLI.md#verify-command">CLI docs</a>.</p>
+</article>
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>

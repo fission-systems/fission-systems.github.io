@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fission blog</title>
+<meta name="description" content="Notes from building Fission, a decompiler CLI for agents and scripts.">
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font-size:34px;margin:44px 0 24px}
+.post{padding:18px 0;border-bottom:1px solid var(--line)}
+.post a{font-size:21px;font-weight:600;text-decoration:none}
+.post a:hover{color:var(--accent)}
+.post p{margin:6px 0 0;color:var(--muted)}
+.post .d{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a><nav><a href="https://github.com/fission-systems/Fission">GitHub</a></nav></header>
+<div class="rule"></div>
+<h1>Blog</h1>
+<div class="post">
+  <div class="d">December 2026</div>
+  <a href="checking-a-decompiler-by-running-it.html">Checking a decompiler by running it</a>
+  <p>How <code>verify</code> compares decompiled output with the machine code it came from, the 39 bugs it found, and how we check the checker.</p>
+</div>
+</div>
+</body>
+</html>
