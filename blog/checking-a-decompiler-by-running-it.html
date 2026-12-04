@@ -85,9 +85,9 @@ fission_cli verify ./a.out --all --tier ground-truth &gt; verify.jsonl</pre>
 
 <h2>What it found</h2>
 
-<p>In November we ran verify on 689 x86-64 functions from small programs built with <code>zig cc</code> at <code>-O0</code>, <code>-O1</code> and <code>-O2</code>. Most were compiler runtime routines: integer division, float conversion, bit counting. 48 came back <code>diverged</code>. We traced each one by hand: 39 were real decompiler bugs, and 9 were bugs in the verify harness itself.</p>
+<p>In November we ran verify on 689 x86-64 functions from small programs built with <code>zig cc</code> at <code>-O0</code>, <code>-O1</code> and <code>-O2</code>. Most were compiler runtime routines: integer division, float conversion, bit counting. 48 came back <code>diverged</code>. We traced each one by hand: in 39 the decompiler was wrong, and in 9 the verify harness itself was.</p>
 
-<p>The 39 fell into five families. Two examples:</p>
+<p>The 39 traced back to five families of bugs. Two examples:</p>
 
 <ul>
 <li><strong>A value read at its use instead of its definition.</strong> For <code>sub rax, 5; ja</code>, the jump is taken when the original value is above 5. The output printed <code>x - 5 &gt; 5</code>, comparing a value that had already been changed.</li>
