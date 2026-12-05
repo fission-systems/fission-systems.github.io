@@ -122,6 +122,10 @@ T = [
   '<li>기여는 <a href="https://github.com/fission-systems/Fission/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>에서 시작하세요.</li>',
   '<li>コントリビュートは <a href="https://github.com/fission-systems/Fission/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> から始めてください。</li>',
   '<li>贡献请从 <a href="https://github.com/fission-systems/Fission/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> 开始。</li>'),
+ ('<li>To support the work, become a patron on <a href="https://www.patreon.com/c/Fissionsystem">Patreon</a>. Everything stays free and open source either way.</li>',
+  '<li>후원은 <a href="https://www.patreon.com/c/Fissionsystem">Patreon</a>에서 받습니다. 후원과 관계없이 모든 기능은 무료이고 오픈 소스로 남습니다.</li>',
+  '<li>支援は <a href="https://www.patreon.com/c/Fissionsystem">Patreon</a> で受け付けています。支援の有無にかかわらず、すべて無料のオープンソースのままです。</li>',
+  '<li>可以在 <a href="https://www.patreon.com/c/Fissionsystem">Patreon</a> 上支持这项工作；无论是否支持，所有内容都免费并保持开源。</li>'),
  ('>Docs</a>', '>문서</a>', '>ドキュメント</a>', '>文档</a>'),
  ('>Blog</a>', '>블로그</a>', '>ブログ</a>', '>博客</a>'),
 ]
