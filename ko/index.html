@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fission — 에이전트를 위한 디컴파일러 CLI</title>
+<meta name="description" content="Fission은 ELF, PE, Mach-O 바이너리를 C로 디컴파일합니다. AI 에이전트와 스크립트를 위한 버전 관리 JSON 계약을 갖춘 Rust CLI이며, verify 명령이 출력을 실행해 확인합니다.">
+<meta property="og:title" content="Fission — 에이전트를 위한 디컴파일러 CLI">
+<meta property="og:description" content="ELF, PE, Mach-O를 C로. JSON 계약, 타입이 있는 종료 코드, 에뮬레이터로 확인하는 출력. Rust, Apache-2.0.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/ko/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://fission-systems.dev/">
+<link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/">
+<link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/">
+<link rel="alternate" hreflang="zh-CN" href="https://fission-systems.dev/zh-CN/">
+<link rel="alternate" hreflang="x-default" href="https://fission-systems.dev/">
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7f5; --fg:#14161a; --muted:#5b6270; --line:#e2e3e0; --card:#ffffff;
+  --code-bg:#101318; --code-fg:#e6e8ec;
+  --accent:#7059F6; --accent-2:#FF7A2F;
+  --trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c0e12; --fg:#e9ebef; --muted:#9aa2b1; --line:#22262e; --card:#13161c; --code-bg:#07090c; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:28px;height:28px}
+nav a{margin-left:20px;text-decoration:none;color:var(--muted);font-size:15px}
+nav a:hover{color:var(--fg)}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+.hero{padding:64px 0 36px}
+.hero h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;letter-spacing:-.02em;margin:0 0 20px;max-width:16ch}
+.hero p.lede{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:60ch;margin:0 0 30px}
+.install{display:flex;align-items:center;gap:12px;background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:14px 16px;max-width:620px;overflow-x:auto}
+.install code{white-space:nowrap;font-size:15px}
+.install .p{color:#7c8596;user-select:none}
+.copy{margin-left:auto;background:transparent;border:1px solid #3a404c;color:var(--code-fg);border-radius:6px;padding:4px 10px;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer;flex:none}
+.copy:hover{border-color:#7059F6}
+.cta{display:flex;gap:18px;margin-top:22px;font-size:15px;flex-wrap:wrap}
+.demo{margin:40px 0 8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0a0c10}
+.demo video{display:block;width:100%;height:auto}
+.caption{color:var(--muted);font-size:14px;margin:8px 0 0}
+section{padding:56px 0 8px}
+h2{font-size:26px;letter-spacing:-.01em;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card h3{margin:0 0 8px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card code{font-size:13.5px;color:var(--fg)}
+pre.block{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:18px;overflow-x:auto;font-size:14px;line-height:1.55;margin:0}
+pre.block .c{color:#7c8596}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.two p{color:var(--muted);margin-top:0}
+ul.plain{padding-left:18px;color:var(--muted);margin:0}
+ul.plain li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--muted);width:150px;padding-right:16px}
+.langs{display:flex;gap:12px;flex-wrap:wrap}.langs a{text-decoration:none}.langs a[aria-current]{color:var(--fg);font-weight:500}
+footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:820px){
+  .grid{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  nav a{margin-left:14px}
+  nav a.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+    <nav>
+      <a href="https://studio.fission-systems.dev/" class="hide-sm">Studio</a>
+      <a href="https://docs.fission-systems.dev/" class="hide-sm">문서</a>
+      <a href="/blog/" class="hide-sm">블로그</a>
+      <a href="https://bench.fission-systems.dev/" class="hide-sm">FreshBench</a>
+      <a href="https://github.com/fission-systems/Fission">GitHub</a>
+    </nav>
+  </header>
+  <div class="rule"></div>
+
+  <div class="hero">
+    <h1>에이전트와 스크립트를 위해 만든 디컴파일러 CLI.</h1>
+    <p class="lede">Fission은 ELF, PE, Mach-O 바이너리를 C로 바꿉니다. 모든 명령이 버전 관리되는 JSON 계약으로 답하고, <code>verify</code>는 출력을 원래 기계어와 나란히 실행해 확인합니다.</p>
+    <div class="install">
+      <span class="p">$</span><code id="cmd">brew install fission-systems/tap/fission-cli</code>
+      <button class="copy" type="button" data-copy="cmd" data-done="복사됨">복사</button>
+    </div>
+    <div class="cta">
+      <a href="https://github.com/fission-systems/Fission#install">다른 설치 방법: deb, rpm, AUR, Nix, Cargo, 압축 파일</a>
+      <a href="https://github.com/fission-systems/Fission/releases/latest">최신 릴리스</a>
+    </div>
+
+    <div class="demo">
+      <video src="../assets/fission-demo.mp4" poster="../assets/poster.png" autoplay muted loop playsinline controls aria-label="fission_cli가 함수를 나열하고, switch 문을 소스와 나란히 디컴파일하고, 같은 호출을 JSON 계약으로 보내고, verify로 결과를 확인하는 화면"></video>
+    </div>
+    <p class="caption">작은 x86-64 Linux 샘플에 현재 CLI를 실행한 실제 출력이며, 스크립트로 캡처했습니다. 다시 입력한 부분은 없습니다.</p>
+  </div>
+
+  <section>
+    <h2>무엇이 다른가</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>명령줄이 중심</h3>
+        <p>명령줄이 주 인터페이스입니다. <code>--contract v1 --json</code>은 JSON 봉투 하나와 타입이 있는 종료 코드를 돌려주고, <code>fission_cli schema</code>는 그 JSON Schema를, <code>fission_cli skill</code>은 에이전트용 사용 안내를 출력합니다.</p>
+      </div>
+      <div class="card">
+        <h3>실행으로 확인</h3>
+        <p><code>fission_cli verify</code>는 같은 입력으로 디컴파일된 함수를 해석 실행하고 원래 기계어를 Fission 자체 에뮬레이터에서 실행한 뒤, 반환값, 호출, 메모리 쓰기를 비교합니다. 결과는 Equivalent 또는 Diverged입니다.</p>
+      </div>
+      <div class="card">
+        <h3>자체 Rust 파이프라인</h3>
+        <p>기계어는 Ghidra의 Sleigh 프로세서 명세를 데이터로 읽어 lift합니다. IR, 타입 복원, 구조화, C 출력은 Fission 자체의 Rust 코드입니다. Ghidra를 실행하지 않습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div>
+        <h2>에이전트를 위해</h2>
+        <p>호출 하나에 JSON 문서 하나. 텍스트를 파싱하지 않아도 종료 코드로 결과를 알 수 있습니다: 0 성공, 1 실패, 2 사용법, 3 입력, 4 부분 성공, 5 시간 초과, 6 환경, 70 내부 오류.</p>
+        <p>에이전트에게 <code>fission_cli skill</code>을 알려주면, 지금 호출하는 바이너리에 함께 들어 있는 사용 안내를 받습니다. 그래서 안내가 도구와 어긋나지 않습니다.</p>
+      </div>
+      <pre class="block"><span class="c"># 함수 하나를 JSON으로 디컴파일</span>
+fission_cli --contract v1 decomp ./hello \
+    --name sum_to --json
+
+<span class="c"># 실행으로 결과 확인</span>
+fission_cli verify ./hello --addr 0x10014e0 \
+    --tier ground-truth --json
+
+<span class="c"># 계약과 오류 코드</span>
+fission_cli schema
+fission_cli schema --error-codes</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>읽을 수 있는 것</h2>
+    <table>
+      <tr><td>형식</td><td>ELF, PE, Mach-O, 그리고 <code>--language</code>와 <code>--base</code>를 주면 펌웨어나 셸코드 같은 raw 이미지.</td></tr>
+      <tr><td>테스트됨</td><td>ELF x86-64, x86-32, ARM32; PE x64, x86. AArch64는 FreshBench 코퍼스에 포함됩니다. Sleigh가 기술하는 다른 아키텍처는 최선 노력 수준입니다.</td></tr>
+      <tr><td>CLI의 다른 기능</td><td>디스어셈블리, 상호 참조, 호출 그래프, 패치, 스크립팅, 에뮬레이터 샌드박스, 디버거.</td></tr>
+      <tr><td>실행 환경</td><td>Linux x86-64·arm64, macOS Apple silicon·Intel, Windows x64, Android arm64(Termux).</td></tr>
+      <tr><td>라이선스</td><td>Apache-2.0. 모든 릴리스 파일에 SHA-256과 서명된 빌드 출처 증명이 있습니다.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <div class="two">
+      <div>
+        <h2>어떻게 측정하는가</h2>
+        <p>출력 품질은 어떤 디컴파일러도 맞춰 튜닝된 적 없는 C 프로젝트 코퍼스인 <a href="https://bench.fission-systems.dev/">FreshBench</a>에서 측정합니다. 정확성은 따로, 실행으로 측정하며, 다른 디컴파일러와 얼마나 비슷한지로 판단하지 않습니다.</p>
+      </div>
+      <div>
+        <h2>도움을 구합니다</h2>
+        <ul class="plain">
+          <li>출력이 틀렸거나 읽기 어려운 바이너리와 주소를 담은 <a href="https://github.com/fission-systems/Fission/issues">이슈</a>가 가장 큰 도움이 됩니다.</li>
+          <li>질문과 아이디어는 <a href="https://github.com/fission-systems/Fission/discussions">Discussions</a>에 남겨 주세요.</li>
+          <li>기여는 <a href="https://github.com/fission-systems/Fission/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>에서 시작하세요.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Fission · Apache-2.0</span>
+    <span><a href="https://github.com/fission-systems/Fission">GitHub</a> · <a href="https://docs.fission-systems.dev/">문서</a> · <a href="/blog/">블로그</a> · <a href="https://bench.fission-systems.dev/">FreshBench</a></span>
+    <span class="langs"><a href="/" hreflang="en" lang="en">English</a> <a href="/ko/" aria-current="page">한국어</a> <a href="/ja/" hreflang="ja" lang="ja">日本語</a> <a href="/zh-CN/" hreflang="zh-CN" lang="zh-CN">简体中文</a></span>
+  </footer>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=document.getElementById(b.dataset.copy).textContent,orig=b.textContent;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent=b.dataset.done||'Copied';setTimeout(function(){b.textContent=orig},1400)})}catch(e){}
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fission — a decompiler CLI for agents</title>
+<meta name="description" content="Fission decompiles ELF, PE and Mach-O binaries to C. A Rust CLI with a versioned JSON contract for AI agents and scripts, and a verify command that checks the output by execution.">
+<meta property="og:title" content="Fission — a decompiler CLI for agents">
+<meta property="og:description" content="ELF, PE and Mach-O to C. JSON contract, typed exit codes, and emulator-checked output. Rust, Apache-2.0.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7f5; --fg:#14161a; --muted:#5b6270; --line:#e2e3e0; --card:#ffffff;
+  --code-bg:#101318; --code-fg:#e6e8ec;
+  --accent:#7059F6; --accent-2:#FF7A2F;
+  --trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c0e12; --fg:#e9ebef; --muted:#9aa2b1; --line:#22262e; --card:#13161c; --code-bg:#07090c; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:28px;height:28px}
+nav a{margin-left:20px;text-decoration:none;color:var(--muted);font-size:15px}
+nav a:hover{color:var(--fg)}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+.hero{padding:64px 0 36px}
+.hero h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;letter-spacing:-.02em;margin:0 0 20px;max-width:16ch}
+.hero p.lede{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:60ch;margin:0 0 30px}
+.install{display:flex;align-items:center;gap:12px;background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:14px 16px;max-width:620px;overflow-x:auto}
+.install code{white-space:nowrap;font-size:15px}
+.install .p{color:#7c8596;user-select:none}
+.copy{margin-left:auto;background:transparent;border:1px solid #3a404c;color:var(--code-fg);border-radius:6px;padding:4px 10px;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer;flex:none}
+.copy:hover{border-color:#7059F6}
+.cta{display:flex;gap:18px;margin-top:22px;font-size:15px;flex-wrap:wrap}
+.demo{margin:40px 0 8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0a0c10}
+.demo video{display:block;width:100%;height:auto}
+.caption{color:var(--muted);font-size:14px;margin:8px 0 0}
+section{padding:56px 0 8px}
+h2{font-size:26px;letter-spacing:-.01em;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card h3{margin:0 0 8px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card code{font-size:13.5px;color:var(--fg)}
+pre.block{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:18px;overflow-x:auto;font-size:14px;line-height:1.55;margin:0}
+pre.block .c{color:#7c8596}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.two p{color:var(--muted);margin-top:0}
+ul.plain{padding-left:18px;color:var(--muted);margin:0}
+ul.plain li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--muted);width:150px;padding-right:16px}
+footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:820px){
+  .grid{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  nav a{margin-left:14px}
+  nav a.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="assets/fission-mark.svg" alt="">Fission</a>
+    <nav>
+      <a href="https://docs.fission-systems.dev/" class="hide-sm">Docs</a>
+      <a href="/blog/" class="hide-sm">Blog</a>
+      <a href="https://bench.fission-systems.dev/" class="hide-sm">FreshBench</a>
+      <a href="https://github.com/fission-systems/Fission">GitHub</a>
+    </nav>
+  </header>
+  <div class="rule"></div>
+
+  <div class="hero">
+    <h1>A decompiler CLI built for agents and scripts.</h1>
+    <p class="lede">Fission turns ELF, PE and Mach-O binaries into C. Every command speaks a versioned JSON contract, and <code>verify</code> checks the output by running it next to the original machine code.</p>
+    <div class="install">
+      <span class="p">$</span><code id="cmd">brew install fission-systems/tap/fission-cli</code>
+      <button class="copy" type="button" data-copy="cmd">Copy</button>
+    </div>
+    <div class="cta">
+      <a href="https://github.com/fission-systems/Fission#install">Other installs: deb, rpm, AUR, Nix, Cargo, archives</a>
+      <a href="https://github.com/fission-systems/Fission/releases/latest">Latest release</a>
+    </div>
+
+    <div class="demo">
+      <video src="assets/fission-demo.mp4" poster="assets/poster.png" autoplay muted loop playsinline controls aria-label="fission_cli listing functions, decompiling a switch next to its source, the same call through the JSON contract, and verify checking the result"></video>
+    </div>
+    <p class="caption">Real output of the current CLI on a small x86-64 Linux sample, captured by a script. Nothing is retyped.</p>
+  </div>
+
+  <section>
+    <h2>What is different</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>No GUI, on purpose</h3>
+        <p>The command line is the whole product. <code>--contract v1 --json</code> gives one JSON envelope and a typed exit code; <code>fission_cli schema</code> prints its JSON Schema and <code>fission_cli skill</code> a usage guide for agents.</p>
+      </div>
+      <div class="card">
+        <h3>Checked by execution</h3>
+        <p><code>fission_cli verify</code> interprets the decompiled function and runs the original machine code in Fission's own emulator on the same inputs, then compares return values, calls and stores. It reports Equivalent or Diverged.</p>
+      </div>
+      <div class="card">
+        <h3>Its own Rust pipeline</h3>
+        <p>Machine code is lifted with Ghidra's Sleigh processor specifications, read as data. The IR, type recovery, structuring and C output are Fission's own Rust code. It never runs Ghidra.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div>
+        <h2>For agents</h2>
+        <p>One call in, one JSON document out. Exit codes say what happened without parsing text: 0 ok, 1 failed, 2 usage, 3 input, 4 partial, 5 timeout, 6 environment, 70 internal.</p>
+        <p>Point an agent at <code>fission_cli skill</code> and it has the usage guide that ships with the binary it is calling, so the guide never drifts from the tool.</p>
+      </div>
+      <pre class="block"><span class="c"># decompile one function as JSON</span>
+fission_cli --contract v1 decomp ./hello \
+    --name sum_to --json
+
+<span class="c"># check the result by execution</span>
+fission_cli verify ./hello --addr 0x10014e0 \
+    --tier ground-truth --json
+
+<span class="c"># the contract and error codes</span>
+fission_cli schema
+fission_cli schema --error-codes</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>What it reads</h2>
+    <table>
+      <tr><td>Formats</td><td>ELF, PE, Mach-O, and raw images such as firmware or shellcode with <code>--language</code> and <code>--base</code>.</td></tr>
+      <tr><td>Tested</td><td>ELF x86-64, x86-32 and ARM32; PE x64 and x86. AArch64 is in the FreshBench corpus. Other architectures that Sleigh describes are best-effort.</td></tr>
+      <tr><td>Also in the CLI</td><td>Disassembly, cross-references, call graphs, patching, scripting, an emulator sandbox and a debugger.</td></tr>
+      <tr><td>Runs on</td><td>Linux x86-64 and arm64, macOS Apple silicon and Intel, Windows x64, Android arm64 (Termux).</td></tr>
+      <tr><td>License</td><td>Apache-2.0. Every release asset has a SHA-256 and signed build provenance.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <div class="two">
+      <div>
+        <h2>How it is measured</h2>
+        <p>Output quality is measured on <a href="https://bench.fission-systems.dev/">FreshBench</a>, a corpus of C projects that no decompiler was tuned on. Correctness is measured separately, by execution, never by similarity to another decompiler.</p>
+      </div>
+      <div>
+        <h2>Help wanted</h2>
+        <ul class="plain">
+          <li>A binary and an address where the output is wrong or hard to read is the most useful <a href="https://github.com/fission-systems/Fission/issues">issue</a>.</li>
+          <li>Questions and ideas go to <a href="https://github.com/fission-systems/Fission/discussions">Discussions</a>.</li>
+          <li>Contributions start at <a href="https://github.com/fission-systems/Fission/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Fission · Apache-2.0</span>
+    <span><a href="https://github.com/fission-systems/Fission">GitHub</a> · <a href="https://docs.fission-systems.dev/">Docs</a> · <a href="/blog/">Blog</a> · <a href="https://bench.fission-systems.dev/">FreshBench</a></span>
+  </footer>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=document.getElementById(b.dataset.copy).textContent;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)})}catch(e){}
+  });
+});
+</script>
+</body>
+</html>
