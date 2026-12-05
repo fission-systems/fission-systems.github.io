@@ -147,6 +147,8 @@ def main():
     tpl = once(tpl, "<h3>No GUI, on purpose</h3>", "<h3>Command line first</h3>")
     tpl = once(tpl, "<p>The command line is the whole product. <code>", "<p>The command line is the main interface. <code>")
     tpl = once(tpl, "footer{", SWITCH_CSS + "footer{")
+    # one canonical per language page (each is its own original, not a duplicate of English)
+    tpl = once(tpl, '<link rel="icon"', '<link rel="canonical" href="{CANONICAL}">\n<link rel="icon"')
     alt = "".join(f'<link rel="alternate" hreflang="{c}" href="{SITE}{p}">\n' for c, _, p in LANGS)
     alt += f'<link rel="alternate" hreflang="x-default" href="{SITE}/">\n'
     tpl = once(tpl, '<link rel="icon"', alt + '<link rel="icon"')
@@ -161,6 +163,7 @@ def main():
             s = s.replace('src="assets/', 'src="../assets/').replace('poster="assets/', 'poster="../assets/').replace('href="assets/', 'href="../assets/')
             s = once(s, '<html lang="en">', f'<html lang="{code}">')
             s = once(s, f'<meta property="og:url" content="{SITE}/">', f'<meta property="og:url" content="{SITE}{path}">')
+        s = once(s, '{CANONICAL}', f'{SITE}{path}')
         links = " ".join(
             (f'<a href="{p}" aria-current="page">{l}</a>' if c == code else f'<a href="{p}" hreflang="{c}" lang="{c}">{l}</a>')
             for c, l, p in LANGS)
