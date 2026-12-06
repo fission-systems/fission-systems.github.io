@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Fission blog</title>
+  <subtitle>Notes from building Fission, a decompiler CLI for agents and scripts.</subtitle>
+  <link href="https://fission-systems.dev/blog/"/>
+  <link rel="self" href="https://fission-systems.dev/blog/feed.xml"/>
+  <id>https://fission-systems.dev/blog/</id>
+  <updated>2026-12-05T00:00:00Z</updated>
+  <author><name>Fission Systems</name></author>
+  <entry>
+    <title>The byte the decompiler dropped</title>
+    <link href="https://fission-systems.dev/blog/the-byte-the-decompiler-dropped.html"/>
+    <id>https://fission-systems.dev/blog/the-byte-the-decompiler-dropped.html</id>
+    <published>2026-12-05T00:00:00Z</published>
+    <updated>2026-12-05T00:00:00Z</updated>
+    <summary>One x86 instruction wrote a single byte, and Fission's output lost it. How verify caught a bug that a similarity score could not see.</summary>
+  </entry>
+  <entry>
+    <title>Checking a decompiler by running it</title>
+    <link href="https://fission-systems.dev/blog/checking-a-decompiler-by-running-it.html"/>
+    <id>https://fission-systems.dev/blog/checking-a-decompiler-by-running-it.html</id>
+    <published>2026-12-04T00:00:00Z</published>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <summary>How Fission's verify command checks decompiled output against the machine code it came from, what it found, and how we check the checker.</summary>
+  </entry>
+</feed>
