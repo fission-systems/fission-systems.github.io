@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing the checker: what mutation testing found in verify — Fission</title>
+<meta name="description" content="We broke decompiled C on purpose to see how often Fission's verify notices: a 67.5% kill rate, what the survivors were, and why 57 verdicts became inconclusive.">
+<meta property="og:title" content="Testing the checker: what mutation testing found in verify">
+<meta property="og:description" content="We broke decompiled C on purpose to see how often Fission's verify notices: a 67.5% kill rate, what the survivors were, and why 57 verdicts became inconclusive.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/testing-the-checker.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/testing-the-checker.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-10">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Testing the checker: what mutation testing found in verify", "description": "We broke decompiled C on purpose to see how often Fission's verify notices: a 67.5% kill rate, what the survivors were, and why 57 verdicts became inconclusive.", "datePublished": "2026-12-10", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/testing-the-checker.html", "mainEntityOfPage": "https://fission-systems.dev/blog/testing-the-checker.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+
+<article>
+<h1>Testing the checker: what mutation testing found in <code>verify</code></h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>Fission's <code>verify</code> command checks a decompiled function by running it next to the original machine code on the same inputs. It reports <em>equivalent</em> when every compared run agrees, and <em>diverged</em> when one does not. Every verdict comes with a count of the runs behind it.</p>
+
+<p>A checker is only worth its verdicts, though. If <code>verify</code> says <em>equivalent</em> to C that is wrong, every claim built on it is wrong too. So we asked a simple question: if we break the decompiled C on purpose, how often does <code>verify</code> notice? This post is about the answer, and about what we changed because of it.</p>
+
+<h2>Breaking the output on purpose</h2>
+
+<p><a href="https://github.com/fission-systems/Fission/pull/1698">#1698</a> adds <code>verify --mutate</code>. It takes the decompiled function, applies small semantics-changing edits, and runs each edited version, called a mutant, through <code>verify</code>. The edits are six deterministic operators:</p>
+
+<ul>
+<li><code>flip_comparison</code>: <code>&lt;</code> becomes <code>&lt;=</code>, and so on;</li>
+<li><code>const_off_by_one</code>: a constant changes by one;</li>
+<li><code>drop_store</code>: a store to memory is removed;</li>
+<li><code>swap_call_args</code>: two call arguments trade places;</li>
+<li><code>swap_extension</code>: zero-extension becomes sign-extension, or the reverse;</li>
+<li><code>remove_mask</code>: an AND mask is deleted.</li>
+</ul>
+
+<p>A mutant is <em>killed</em> if <code>verify</code> reports <em>diverged</em> or <em>suspect</em>. It <em>survives</em> if <code>verify</code> still says <em>equivalent</em>. Each mutant also records the instruction address its statement came from, so a survivor can be found again in <code>decomp</code> output.</p>
+
+<p>Before trusting the tool, we tested it: we made <code>flip_comparison</code> and <code>const_off_by_one</code> edit nothing, and the kill tests failed. A mutation test that cannot fail measures nothing.</p>
+
+<h2>The first numbers</h2>
+
+<p>We ran it on the 13 x86-64 fixtures of our CI verify gate: 144 functions, 2 mutation sites per operator, 64 runs each. Two runs gave identical numbers. For the ground-truth tier, the one that runs the real machine code in Fission's emulator, the result was:</p>
+
+<pre>killed 139 · survived 67 · inconclusive 8 · kill rate 67.5%</pre>
+
+<p>Per operator, killed out of killed plus survived:</p>
+
+<pre>swap_call_args    8 / 8
+remove_mask      12 / 14
+drop_store       21 / 25
+const_off_by_one 79 / 104
+flip_comparison   9 / 19
+swap_extension   10 / 36</pre>
+
+<p>67.5% sounds like a grade, and it is not one. A survivor might be a blind spot in the checker, or it might be a mutant that does not change the program at all. The only way to tell is to read them.</p>
+
+<h2>Reading the survivors</h2>
+
+<p>We read survivors by hand. We did not read all of them, and we say which ones below. They fell into three kinds.</p>
+
+<p><strong>Mutants that change nothing.</strong> Most <code>swap_extension</code> survivors look like <code>(long long)(int)x * C</code>, and the result is only ever used as an <code>int</code>. The low 32 bits of a product do not depend on how the operand was widened, so the mutant computes the same thing. In <code>clamp</code>, <code>v &lt; lo</code> and <code>v &lt;= lo</code> return the same value. In <code>memset</code>, flipping <code>n &lt;= 126</code> sends <code>n == 126</code> down the other branch, and both branches write the same bytes. A checker that "killed" these would be reporting false divergences. Our integration tests require that every <code>clamp</code> flip survives.</p>
+
+<p><strong>A sampling gap.</strong> In <code>__syscall_ret</code>, <code>r &gt;= -4095</code> and <code>r &gt; -4095</code> differ at exactly one input, and 64 random runs never drew it. This is a real blind spot, and it is what <a href="https://github.com/fission-systems/Fission/issues/1687">#1687</a> aims at: using Fission's own symbolic emulator and solver to generate inputs that reach paths the random samples miss, then replaying them through the same comparison.</p>
+
+<p><strong>A verdict resting on almost nothing.</strong> <code>static_init_tls</code> was reported <em>equivalent</em> on 2 of 64 runs. The other 62 were skipped because of interpreter errors. Its mutants survived because the two runs that did happen never reached the code that was changed. The verdict was "equivalent", and the evidence behind it was two runs.</p>
+
+<p>The third finding mattered most. <code>verify</code> always printed the count, so this was not hidden. But the label said <em>equivalent</em>, and people read labels before they read counts.</p>
+
+<h2>Changing the label</h2>
+
+<p><a href="https://github.com/fission-systems/Fission/pull/1916">#1916</a> changes the rule. When a sampled tier finds agreement but could not check every planned run, the verdict is now <em>inconclusive</em>, not <em>equivalent</em>. It keeps the checked count, the planned count and the reasons runs were skipped. A divergence still wins, and a fully checked set still counts as equivalent.</p>
+
+<p>On the CI gate, 57 verdicts moved from <em>equivalent</em> to <em>inconclusive</em>. For ground truth that is 39 rows, which together had checked 8,295 of 9,984 planned runs. No divergence appeared or disappeared: all 28 known divergences reproduced with the same counts. The ground-truth <em>equivalent</em> rows went from 122 to 83. The 83 that remain checked every run they planned.</p>
+
+<p>Fewer green verdicts looks like a regression. It is the opposite. Every <em>equivalent</em> left on the gate now means every planned run was compared and agreed.</p>
+
+<h2>What it does not prove</h2>
+
+<ul>
+<li><code>verify</code> compares runs. An <em>equivalent</em> is agreement on the inputs it drew, not a proof for all inputs. The <code>__syscall_ret</code> survivor shows exactly how that fails.</li>
+<li>The kill rate depends on the operators and on how many sites we mutate. It is a measurement of this checker on this corpus, not a number to compare across tools.</li>
+<li>We read only some of the survivors. The ones in <code>main</code>, <code>dispatch</code> and the remaining <code>static_init_tls</code> flips have not been read.</li>
+<li>The other half of the work, cross-checking Fission's emulator against an independent p-code interpreter, is still open in <a href="https://github.com/fission-systems/Fission/issues/1684">#1684</a>.</li>
+</ul>
+
+<h2>Try it</h2>
+
+<pre>fission_cli verify ./app --addr 0x401130 --tier all --mutate --mutate-sites 2 --json</pre>
+
+<p>The JSON lists every survivor with its tier, operator and address. If you find one that is a real blind spot, and not a mutant that changes nothing, we would like to hear about it. That is also what <a href="https://github.com/fission-systems/Fission/blob/main/docs/BREAK_FISSION.md">Break Fission</a> is for.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
