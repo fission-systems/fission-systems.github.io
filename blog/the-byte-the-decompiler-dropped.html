@@ -190,7 +190,7 @@ add   rax, rdx        ; n += rdx</pre>
 <pre>fission_cli decomp ./count --name count_char
 fission_cli verify ./count --addr 0x10014a0 --tier ground-truth --json</pre>
 
-<p>The address is the one in our build; yours will differ, and <code>fission_cli list</code> shows it. On a current build the second command reports <code>Equivalent { checked: 252 }</code>: 252 of 256 planned runs were compared and agreed. The other 4 were skipped and counted as such in the JSON. If <code>verify</code> says <code>diverged</code> on a function of yours, an <a href="https://github.com/fission-systems/Fission/issues">issue</a> with the binary and the address is the most useful report there is. The first post explains <a href="checking-a-decompiler-by-running-it.html">how verify works</a>.</p>
+<p>The address is the one in our build; yours will differ, and <code>fission_cli list</code> shows it. On a current build the second command reports <code>Equivalent { checked: 252 }</code>: 252 of 256 planned runs were compared and agreed. The other 4 were skipped and counted as such in the JSON. (In v0.8.0. From the next release, <a href="https://github.com/fission-systems/Fission/pull/1916">#1916</a> reports an agreement that skipped planned runs as <code>inconclusive</code>, with the same counts.) If <code>verify</code> says <code>diverged</code> on a function of yours, an <a href="https://github.com/fission-systems/Fission/issues">issue</a> with the binary and the address is the most useful report there is. The first post explains <a href="checking-a-decompiler-by-running-it.html">how verify works</a>.</p>
 </article>
 
 
