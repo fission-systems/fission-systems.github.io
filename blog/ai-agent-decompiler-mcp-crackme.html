@@ -171,6 +171,8 @@ ground_truth: Equivalent { checked: 252 }</pre>
 
 <p>256 runs were planned. 252 were compared and agreed. Of the other 4, 2 were skipped after emulator errors and 2 ended as unknown, and the JSON form counts each kind. Be precise about what this says. The inputs are random, so practically none of them is the 8-byte key. They exercise the wrong-key paths and the loop, not the one input that returns 1. <code>verify</code> says the two agree on the runs it made, and it reports how many. The program run covers the case <code>verify</code> could not reach. Use both.</p>
 
+<p>One more detail, about labels. Since <a href="https://github.com/fission-systems/Fission/pull/1916">#1916</a>, which ships in the release after v0.8.0, an agreement that could not check every planned run is reported as <em>inconclusive</em>, not equivalent, with the same counts. Under that rule this result reads inconclusive, 252 of 256 runs agreed. We think that is the more honest label: four runs did not get compared, and the verdict should say so.</p>
+
 <h2>Honest limits</h2>
 
 <ul>
