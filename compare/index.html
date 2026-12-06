@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fission and other decompilers: what each is for — Fission</title>
+<meta name="description" content="How Fission relates to Ghidra, IDA Pro, Binary Ninja, radare2, angr and Reko: licences, interfaces, headless automation and MCP servers, with sources and no ranking.">
+<meta property="og:title" content="Fission and other decompilers: what each is for">
+<meta property="og:description" content="How Fission relates to Ghidra, IDA Pro, Binary Ninja, radare2, angr and Reko: licences, interfaces, headless automation and MCP servers, with sources and no ranking.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/compare/">
+<link rel="canonical" href="https://fission-systems.dev/compare/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Fission and other decompilers: what each is for", "description": "How Fission relates to Ghidra, IDA Pro, Binary Ninja, radare2, angr and Reko: licences, interfaces, headless automation and MCP servers, with sources and no ranking.", "dateModified": "2026-12-07", "url": "https://fission-systems.dev/compare/", "mainEntityOfPage": "https://fission-systems.dev/compare/", "image": "https://fission-systems.dev/assets/poster.png", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+.table{overflow-x:auto;margin:1.2em 0}table{border-collapse:collapse;font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;min-width:760px}th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}thead th{background:rgba(112,89,246,.08)}tbody th{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+
+<article>
+<h1>Fission and other decompilers: what each is for</h1>
+<div class="meta">Last checked December 2026 · Fission</div>
+
+<p>People ask how Fission relates to Ghidra, IDA Pro, Binary Ninja, radare2, angr and Reko. This page answers with facts each project states about itself, with a link for every one, and no ranking. Licences and editions change, so check the linked pages before you rely on a detail. If something here is wrong or out of date, <a href="https://github.com/fission-systems/fission-systems.github.io/issues">tell us</a> and we will fix it.</p>
+
+<h2>The short version</h2>
+
+<ul>
+<li><strong>Ghidra, IDA Pro and Binary Ninja</strong> are interactive reverse-engineering suites built around a GUI, with scripting and automation on top. They are mature and broad, and the right choice for most interactive work.</li>
+<li><strong>radare2</strong> is a command-line framework, scriptable from any language through r2pipe. It decompiles through plugins.</li>
+<li><strong>angr</strong> is a Python library for binary analysis, best known for symbolic execution. It includes a decompiler.</li>
+<li><strong>Reko</strong> is a decompiler with a command-line driver and desktop GUIs.</li>
+<li><strong>Fission</strong> is a decompiler with no desktop GUI, by design. Its interface is a command line with a versioned JSON contract and an MCP server, built for scripts and AI agents. Its <code>verify</code> command checks decompiled functions by running them next to the machine code. It is young (0.8 in December 2026) and narrower than the suites above.</li>
+</ul>
+
+<h2>Side by side</h2>
+
+<div class="table">
+<table>
+<thead><tr><th></th><th>Licence</th><th>Main interface</th><th>Automation without a GUI</th><th>Decompiler</th><th>MCP server for agents</th></tr></thead>
+<tbody>
+<tr><th>Fission</th><td>Apache-2.0</td><td>CLI with a JSON contract; WebAssembly build in the browser</td><td>The CLI is the product</td><td>Built in, plus <code>verify</code> by execution</td><td>Built in: <code>fission_cli mcp</code></td></tr>
+<tr><th><a href="https://github.com/NationalSecurityAgency/ghidra">Ghidra</a></th><td>Apache-2.0</td><td>GUI</td><td>Headless analyzer (<code>analyzeHeadless</code>), Java and Python scripts</td><td>Built in</td><td>Community, e.g. <a href="https://github.com/LaurieWired/GhidraMCP">GhidraMCP</a></td></tr>
+<tr><th><a href="https://hex-rays.com/ida-pro">IDA Pro</a></th><td>Proprietary; non-commercial free edition (<a href="https://hex-rays.com/ida-free">IDA Free</a>) with a cloud x86 decompiler</td><td>GUI</td><td><a href="https://docs.hex-rays.com/core/idalib/getting-started.md">idalib</a> (C++/Python) on paid editions, plus a headless licence</td><td>Built in (Hex-Rays decompilers, by edition)</td><td>Official: <a href="https://github.com/HexRaysSA/ida-mcp">HexRaysSA/ida-mcp</a> (IDA 9.4+ with idalib)</td></tr>
+<tr><th><a href="https://binary.ninja/">Binary Ninja</a></th><td>Proprietary; free edition for non-commercial use</td><td>GUI; C++, Python and Rust APIs</td><td><a href="https://docs.binary.ninja/dev/batch.html">Headless Python API</a> on Commercial and Ultimate editions or a headless licence</td><td>Built in (High Level IL)</td><td>No official one found; community projects exist</td></tr>
+<tr><th><a href="https://github.com/radareorg/radare2">radare2</a></th><td>LGPLv3</td><td>CLI / REPL; GUI via iaito</td><td>r2pipe, from any language</td><td>Plugins: r2ghidra, r2dec</td><td><a href="https://github.com/radareorg/radare2-mcp">radare2-mcp</a> (radareorg)</td></tr>
+<tr><th><a href="https://github.com/angr/angr">angr</a></th><td>BSD-2-Clause</td><td>Python library</td><td>It is a library</td><td>Built in</td><td>—</td></tr>
+<tr><th><a href="https://github.com/uxmal/reko">Reko</a></th><td>GPL-2.0</td><td>CLI driver and desktop GUIs</td><td>Command-line driver</td><td>It is a decompiler</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>"—" means we found none, not that none exists. The pricing pages for <a href="https://hex-rays.com/ida-pro">IDA Pro</a> and <a href="https://binary.ninja/purchase/">Binary Ninja</a> list the current editions and what each one allows.</p>
+
+<h2>When Fission fits</h2>
+
+<ul>
+<li><strong>An agent or a script is the user.</strong> Every command answers with one JSON envelope and a typed exit code, <code>fission_cli schema</code> prints its JSON Schema, and the MCP server's tools are the same commands. Our <a href="/blog/ai-agent-decompiler-mcp-crackme.html">crackme walk-through</a> shows an agent using it.</li>
+<li><strong>You need to know whether the C can be trusted.</strong> <code>verify</code> runs the original machine code and the decompiled function in Fission's own emulator on the same inputs, and reports Equivalent or Diverged with the number of runs compared. That is evidence, not proof. <a href="/blog/checking-a-decompiler-by-running-it.html">How it works</a>.</li>
+<li><strong>You want one small, permissively licensed binary.</strong> Rust, Apache-2.0, no JVM or Python runtime, installed by Homebrew, deb/rpm, Nix, Cargo or a script. <a href="https://studio.fission-systems.dev">Fission Studio</a> runs the same engine in a browser tab.</li>
+<li><strong>CI and batch jobs.</strong> Headless use is the main mode and needs no licence.</li>
+</ul>
+
+<h2>When something else fits better</h2>
+
+<ul>
+<li><strong>Interactive analysis with a GUI.</strong> Fission has no desktop GUI and won't get one. Ghidra, IDA Pro and Binary Ninja have years of interactive tooling: graph views, type editors, debuggers and plugin ecosystems.</li>
+<li><strong>Breadth of architectures and formats.</strong> Fission tests ELF x86-64, x86-32 and ARM32, and PE x64 and x86. Other architectures that Sleigh describes load and decompile on a best-effort basis. The <a href="https://github.com/fission-systems/Fission/blob/main/docs/roadmap/1.0-criteria.md">measured support matrix</a> has the details.</li>
+<li><strong>Symbolic execution.</strong> That is what angr is built for. Fission has an emulator and a solver, but not angr's exploration engine.</li>
+<li><strong>Readability on hard functions.</strong> Fission's output still often names variables after registers, and it has open correctness bugs, which are tracked in public on <a href="https://github.com/fission-systems/Fission/issues">its issue tracker</a>.</li>
+</ul>
+
+<h2>How Fission relates to Ghidra</h2>
+
+<p>Fission reads Ghidra's Sleigh processor specifications as data to lift machine code. Everything after that, the IR, type recovery, structuring and C output, is Fission's own Rust code. It never runs Ghidra, and it does not treat Ghidra's output as the right answer. Output quality is measured on <a href="https://bench.fission-systems.dev">FreshBench</a>, a corpus of C projects no decompiler was tuned on. Correctness is measured separately, by execution.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
