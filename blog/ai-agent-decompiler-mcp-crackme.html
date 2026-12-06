@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An AI agent, a decompiler over MCP, and a crackme — Fission</title>
+<meta name="description" content="A recorded Claude Code session finds a crackme's key through Fission's MCP server in two decompiler calls, then verify checks the decompiled C by execution.">
+<meta property="og:title" content="An AI agent, a decompiler over MCP, and a crackme">
+<meta property="og:description" content="A recorded Claude Code session finds a crackme's key through Fission's MCP server in two decompiler calls, then verify checks the decompiled C by execution.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-07">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "An AI agent, a decompiler over MCP, and a crackme", "description": "A recorded Claude Code session finds a crackme's key through Fission's MCP server in two decompiler calls, then verify checks the decompiled C by execution.", "datePublished": "2026-12-07", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html", "mainEntityOfPage": "https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+
+<article>
+<h1>An AI agent, a decompiler over MCP, and a crackme</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>Fission is a decompiler built to be driven by programs as well as people. One of those programs is a language-model agent. This post follows one real session from start to finish. Claude Code got a stripped-down environment, a small x86-64 Linux binary that asks for a key, and Fission's MCP server. It had to find the key from the code, not by guessing.</p>
+
+<p>It took two Fission calls, one line of Python and one run of the program: 5 turns, 12.9 seconds and $0.034. Nothing below is retyped. The prompt, every tool call and every result come from the recorded session. The capture script, the transcript and the crackme's source are in <a href="https://github.com/fission-systems/Fission/tree/main/docs/assets/demo">docs/assets/demo</a>.</p>
+
+<h2>The setup</h2>
+
+<p>The agent works in an empty directory that holds only the binary. It has two kinds of tools:</p>
+
+<ul>
+<li>the five tools of <code>fission_cli mcp</code>: <code>info</code>, <code>list_functions</code>, <code>decompile</code>, <code>xrefs</code> and <code>verify</code>;</li>
+<li>a Bash tool that may run only <code>python3</code> and <code>run-linux</code>, a wrapper that runs the binary in a throwaway <code>ubuntu:24.04</code> container.</li>
+</ul>
+
+<p>It has no file tools and no <code>objdump</code>, so it can read the binary only through Fission. The model was <code>claude-sonnet-5-5</code>. The prompt, exactly as sent:</p>
+
+<pre>./crackme is an x86-64 Linux binary that asks for a key. Use the fission tools
+to find the key from the code, not by guessing. Then prove it with:
+run-linux ./crackme &lt;key&gt;</pre>
+
+<h2>Call 1: what is in here?</h2>
+
+<p>The agent's first move was <code>list_functions</code>. Each MCP tool runs the command it is named for under Fission's versioned JSON contract, so the agent gets the same envelope a script would get from <code>fission_cli --contract v1 list --json</code>. In trimmed form:</p>
+
+<pre>{"command": "list", "contract": "fission-cli/1", "data": [
+  {"name": "_start",    "address": "0x1001530", "size": 43, ...},
+  {"name": "check_key", "address": "0x1001560", "size": 96, ...},
+  {"name": "main",      "address": "0x10015c0", "size": 91, ...},
+  ...]}</pre>
+
+<p>This binary keeps its symbol table, so <code>check_key</code> announces itself. On a stripped binary, the agent would have had to start from <code>main</code> and follow its calls with <code>xrefs</code>.</p>
+
+<h2>Call 2: read the check</h2>
+
+<p>Next came <code>decompile</code> on <code>check_key</code>. This is the C it got back:</p>
+
+<pre>int check_key(const char* key)
+{
+    long long rax;
+    char rcx;
+    uchar rdx;
+    long long rsi;
+    uint uVar68;
+
+    {
+        rdx = (uchar)*key;
+        if (rdx) {
+            rcx = 90;
+            rax = 0;
+            rsi = 0;
+            do {
+                rsi = rdx ^ rcx | rsi &lt;&lt; 8;
+                uVar68 = *(uchar *)((uint8_t *)(key + rax) + 1);
+                rdx = (uchar)uVar68;
+                rax++;
+                rcx += 13;
+            } while ((uchar)uVar68);
+            return rsi == 2905950627331349457 &amp; (uint)rax == 8;
+        } else {
+            rax = 0;
+            return 0;
+        }
+    }
+}</pre>
+
+<p>This is not pretty. The variables are named after registers, and the last return uses <code>&amp;</code> where a person would write <code>&amp;&amp;</code>. Because both sides are 0 or 1, the result is the same. But everything the agent needs is there:</p>
+
+<ul>
+<li>each byte of the key is XORed with a mask that starts at 90 and grows by 13 per position;</li>
+<li>the result is shifted into a 64-bit accumulator, first character highest;</li>
+<li>the key passes if it is exactly 8 characters long and the accumulator equals one constant.</li>
+</ul>
+
+<h2>Inverting it</h2>
+
+<p>The agent did not ask Fission for more. It wrote one line of Python to split the constant into bytes and undo the XOR:</p>
+
+<pre>v = 2905950627331349457
+b = v.to_bytes(8, 'big')
+print(b.hex())
+print(''.join(chr(x ^ ((90 + 13*i) &amp; 255)) for i, x in enumerate(b)))</pre>
+
+<pre>285402b2fce89bd1
+r3v3rs3d</pre>
+
+<p>Then it ran the real program, in the container, not in Fission:</p>
+
+<pre>$ run-linux ./crackme r3v3rs3d
+Access granted.</pre>
+
+<p>Its final answer explained the fold, the check and the inversion in three bullet points. The source confirms it: the key is not stored in the binary, and <code>check_key</code> does exactly what the decompiled C says.</p>
+
+<h2>Why the interface matters more than the model</h2>
+
+<p>The interesting part of this session is how little happened. The agent called each Fission tool once, never had to scrape output meant for people, and never had to guess what a command printed. Three things in Fission's design are there for that:</p>
+
+<ul>
+<li><strong>One envelope.</strong> Every command answers with the same JSON shape, with a typed exit code, so an error is data too. <code>fission_cli schema</code> prints the JSON Schema.</li>
+<li><strong>Tools that are commands.</strong> The MCP tools are thin: <code>decompile</code> is <code>fission_cli decomp</code>. What an agent learns through MCP carries over to a shell script, and the other way round.</li>
+<li><strong>A usage guide in the binary.</strong> <code>fission_cli skill</code> prints a guide written for agents, so the one a model reads always matches the version it runs.</li>
+</ul>
+
+<h2>Checking the C, not just the key</h2>
+
+<p>The agent proved the key by running the program. That proves the key. It does not prove the decompiled C, which is what an agent relies on when there is no program to run. That job belongs to <code>verify</code>. It runs the original machine code and the decompiled function side by side in Fission's own emulator on the same inputs, and compares them. On the same binary, with the v0.8.0 release:</p>
+
+<pre>$ fission_cli verify ./crackme --addr 0x1001560 --tier ground-truth
+ground_truth: Equivalent { checked: 252 }</pre>
+
+<p>256 runs were planned. 252 were compared and agreed. Of the other 4, 2 were skipped after emulator errors and 2 ended as unknown, and the JSON form counts each kind. Be precise about what this says. The inputs are random, so practically none of them is the 8-byte key. They exercise the wrong-key paths and the loop, not the one input that returns 1. <code>verify</code> says the two agree on the runs it made, and it reports how many. The program run covers the case <code>verify</code> could not reach. Use both.</p>
+
+<h2>Honest limits</h2>
+
+<ul>
+<li>This is a toy. It is small, built at <code>-O1</code>, and keeps its symbols. Stripped, optimized, real-world code takes more calls and is less clean.</li>
+<li>The session was recorded with a development build of Fission 0.7.0 (commit <code>435961a</code>). The v0.8.0 release prints the same C for <code>check_key</code>.</li>
+<li>One session is a demonstration, not a measurement. We have not measured how often agents solve tasks like this, and we make no claim about it.</li>
+</ul>
+
+<h2>Try it</h2>
+
+<p>In Claude Code, with <code>fission_cli</code> on your PATH:</p>
+
+<pre>/plugin marketplace add fission-systems/Fission
+/plugin install fission@fission</pre>
+
+<p>For Claude Desktop, open <code>fission-mcp.mcpb</code> from the <a href="https://github.com/fission-systems/Fission/releases/latest">latest release</a>. For any other MCP client, run the server as <code>fission_cli mcp</code>. It is also in the official MCP Registry as <code>io.github.fission-systems/fission</code>. If you would rather run the same session yourself, the <a href="https://github.com/fission-systems/Fission/blob/main/docs/assets/demo/remotion/capture-agent.sh">capture script</a> needs <code>claude</code>, <code>docker</code> and <code>jq</code>.</p>
+
+<p>If an agent of yours gets a wrong answer because of Fission's output, that is a bug we want to see: <a href="https://github.com/fission-systems/Fission/issues">open an issue</a> with the binary and the address. Earlier posts explain <a href="checking-a-decompiler-by-running-it.html">how verify works</a> and walk through <a href="the-byte-the-decompiler-dropped.html">one bug it caught</a>.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
