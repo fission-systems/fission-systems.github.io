@@ -42,6 +42,21 @@ h1{font-size:34px;margin:44px 0 24px}
 <h1>Blog</h1>
 <div class="post">
   <div class="d">December 2026</div>
+  <a href="a-benchmark-is-not-an-oracle.html">A decompiler benchmark is not a correctness oracle</a>
+  <p>Three cases where the similarity score and the truth disagreed: a fix the score could not see, a big score win that was one outlier, and a readability change both numbers missed.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
+  <a href="headless-decompilation-in-ci.html">Headless decompilation in a script or a CI job</a>
+  <p>Decompile every function from a shell script, branch on typed exit codes, and fail the job when <code>verify</code> finds a divergence. All output is real.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
+  <a href="removing-the-jit.html">We removed our JIT, and lost 8% of speed where it mattered</a>
+  <p>The interpreter costs 1.08x CPU on the verify gate. Deleting the JIT removed 29 crates, every <code>unsafe</code> in the emulator, and the blocker for WebAssembly.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
   <a href="ten-thousand-real-binaries.html">10,630 real binaries: where our loader failed, and what we fixed</a>
   <p>Load failures on 10,630 real files went from 3,916 to 39. Most were one missing container format.</p>
 </div>
