@@ -32,6 +32,14 @@
     <summary>Fission's output depended on the CPU it ran on: hashbrown iterates differently on x86-64 and aarch64. How we found it, the fix, and what we checked after.</summary>
   </entry>
   <entry>
+    <title>A decompiler in a browser tab, with no server behind it</title>
+    <link href="https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html"/>
+    <id>https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html</id>
+    <published>2026-12-08T00:00:00Z</published>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>Fission Studio runs the whole decompiler as WebAssembly in the page. How it stays the same code as the CLI, what it costs, and a verifier bug only the wasm32 build could find.</summary>
+  </entry>
+  <entry>
     <title>We removed our JIT, and lost 8% of speed where it mattered</title>
     <link href="https://fission-systems.dev/blog/removing-the-jit.html"/>
     <id>https://fission-systems.dev/blog/removing-the-jit.html</id>
