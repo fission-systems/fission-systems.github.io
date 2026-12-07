@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A decompiler benchmark is not a correctness oracle — Fission</title>
+<meta name="description" content="Three cases from Fission's own work where the similarity score and the truth went in different directions, and what we use to decide correctness instead.">
+<meta property="og:title" content="A decompiler benchmark is not a correctness oracle">
+<meta property="og:description" content="Three cases from Fission's own work where the similarity score and the truth went in different directions, and what we use to decide correctness instead.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-07">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "A decompiler benchmark is not a correctness oracle", "description": "Three cases from Fission's own work where the similarity score and the truth went in different directions, and what we use to decide correctness instead.", "datePublished": "2026-12-07", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html", "mainEntityOfPage": "https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+<article>
+<h1>A decompiler benchmark is not a correctness oracle</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>We measure Fission's output on <a href="https://bench.fission-systems.dev">FreshBench</a>, a benchmark of recent C projects that no decompiler was tuned on. It scores how close the decompiled code is to the original source: control-flow-graph edit distance, types against DWARF, recompilation, and call sites. We use it on every change that alters output.</p>
+
+<p>We also have a written rule that it is <em>not</em> how we decide whether output is correct (<a href="https://github.com/fission-systems/Fission/blob/main/docs/adr/0019-freshbench-is-the-benchmark.md">ADR 0019</a>). FreshBench says the same about itself. This post explains why, with three cases from our own work where the score and the truth went in different directions.</p>
+
+<h2>What a similarity score measures</h2>
+
+<p>Graph edit distance compares the <em>shape</em> of the decompiled control flow with the shape of the source's: how many nodes and edges you must add, remove or relabel to turn one into the other. That is a good proxy for "does this read like the original". It is not a measure of "does this compute the same thing". A function can have exactly the right shape and return the wrong value.</p>
+
+<h2>Case 1: a correctness fix the score could not see</h2>
+
+<p>A loop counted how many times a character appears in a string. The compiler turned <code>if (*s == c) n++</code> into <code>setz dl; add rax, rdx</code>, and <code>setz</code> writes only one byte of a 64-bit register. Fission's output lost how that byte combined with the rest, so the decompiled function always returned 0.</p>
+
+<p>The fix (<a href="https://github.com/fission-systems/Fission/pull/846">#846</a>) took four functions from wrong to right. The similarity score moved by 2 out of 7,575, because the shape had been right all along: a loop, a comparison, an addition. Only the value was wrong. The full story is in <a href="the-byte-the-decompiler-dropped.html">The byte the decompiler dropped</a>.</p>
+
+<h2>Case 2: a big score win that was not a quality win</h2>
+
+<p>A determinism fix (<a href="https://github.com/fission-systems/Fission/pull/1025">#1025</a>) cut total edit distance across the corpus by 16.7%. That looks like a large quality improvement. Almost all of it came from one function: on x86-64, a host-dependent hash order had made it blow up to 17 MB of C. With that outlier and its sibling removed, the change was +0.07%, and changed rows split 639 closer and 668 farther. It was a correctness-of-process fix, and the honest description of its quality effect is "neutral". See <a href="same-binary-two-cpus.html">Same binary, two CPUs</a>.</p>
+
+<h2>Case 3: the score and the readability disagreed</h2>
+
+<p>We changed how register-named locals are split, so that each call result gets its own variable instead of everything sharing <code>rax</code> (<a href="https://github.com/fission-systems/Fission/pull/1888">#1888</a>). On the whole corpus of 285,875 rows, total distance fell 0.75%, but the count of perfect-shape functions fell by 62. The readability argument for the change does not come from either number. It comes from the before and after code: each value is its own variable, loop counters come back as <code>i</code>, and the number of lines with a cast fell by 10%. The PR says, in so many words, that these numbers alone are not a quality claim.</p>
+
+<h2>Fitting the metric</h2>
+
+<p>There is a quieter danger. Edit distance prices node count and degree. So some changes improve the score and make the code worse to read: merging blocks, turning every <code>if/else</code> into nested ternaries, or duplicating code to avoid a join. Our contributor guide has a test for this: <em>state why the output is better without mentioning the metric. If you cannot, it is metric-fitting.</em></p>
+
+<h2>What we use for correctness instead</h2>
+
+<ul>
+<li><strong>Execution.</strong> <code>fission_cli verify</code> runs the machine code and the decompiled function side by side in Fission's own emulator, and reports equivalent, diverged or inconclusive with the number of runs behind it.</li>
+<li><strong>Independent facts.</strong> Architecture manuals, DWARF and PDB debug information, and call sites counted by instruction address, not by name.</li>
+<li><strong>Not other decompilers.</strong> We read Ghidra's processor specifications and use Ghidra as a reference, but not as an answer key (<a href="https://github.com/fission-systems/Fission/blob/main/docs/adr/0017-ghidra-is-not-an-oracle.md">ADR 0017</a>). Upstream specifications can be wrong, and we fix them when a manual or native execution shows it.</li>
+</ul>
+
+<p>A fix that makes wrong output right may land with a worse score, as long as the pull request shows the correctness evidence and explains the drop. We would rather explain a lower number than ship a function that returns 0.</p>
+
+<h2>How to read our numbers</h2>
+
+<p>When we cite a benchmark result, we try to give the whole corpus, not a slice, and the total distance next to the perfect count. We compare output hashes before scores, because the scorer itself is not perfectly deterministic. When we cite <code>verify</code>, we give the run counts. If you see us break one of these rules, tell us.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>

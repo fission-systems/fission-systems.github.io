@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every line of decompiled C now points back to its instruction — Fission</title>
+<meta name="description" content="Fission's line_mappings went from 4.8% to 51.9% of output lines, with byte-identical code. Provenance carried on every statement, built so it cannot change the output.">
+<meta property="og:title" content="Every line of decompiled C now points back to its instruction">
+<meta property="og:description" content="Fission's line_mappings went from 4.8% to 51.9% of output lines, with byte-identical code. Provenance carried on every statement, built so it cannot change the output.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/every-line-points-to-an-instruction.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/every-line-points-to-an-instruction.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-07">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Every line of decompiled C now points back to its instruction", "description": "Fission's line_mappings went from 4.8% to 51.9% of output lines, with byte-identical code. Provenance carried on every statement, built so it cannot change the output.", "datePublished": "2026-12-07", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/every-line-points-to-an-instruction.html", "mainEntityOfPage": "https://fission-systems.dev/blog/every-line-points-to-an-instruction.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+<article>
+<h1>Every line of decompiled C now points back to its instruction</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>Decompiled C is only half of what a reverse engineer needs. The other half is the answer to "which instruction is this line?" You need it to set a breakpoint, to match a crash address, to read the assembly behind a line that looks wrong, or, for an AI agent, to cite evidence instead of asserting it. Fission's JSON output has always had a <code>line_mappings</code> field for this. Until recently, it covered call sites and simple assignments only: 4.8% of output lines. Since <a href="https://github.com/fission-systems/Fission/pull/1649">#1649</a>, it is 51.9% on the same corpus, and no function is left with no mapped line at all. This post shows what the field looks like and how it was built.</p>
+
+<h2>What you get</h2>
+
+<p>Here is the decompiled <code>shipping_cost</code> from the sample program in <a href="https://github.com/fission-systems/Fission/tree/main/docs/assets/demo">docs/assets/demo</a>, from Fission 0.8.0:</p>
+
+<pre>$ fission_cli --contract v1 decomp inventory --addr 0x1001540 --json &gt; f.json
+$ jq -r '.data[0].code' f.json
+typedef uint kind;
+
+int shipping_cost(kind k, int weight)
+{
+    int iVar11;
+
+    if (k &lt;= 3) {
+        iVar11 = weight;
+        switch (k) {
+            case 1:
+                return 10 + (iVar11 &lt;&lt; 1);
+            case 2:
+                return 5;
+            case 3:
+                return iVar11 + 7;
+            default:
+                return iVar11 &lt;&lt; 2;
+        }
+    } else {
+        return -1;
+    }
+}</pre>
+
+<p>Each element of <code>line_mappings</code> is a line number and the addresses of the instructions it came from. Printed next to the line it maps:</p>
+
+<pre>$ python3 -c '
+import json, sys
+f = json.load(sys.stdin)["data"][0]; lines = f["code"].split("\n")
+for m in f["line_mappings"]:
+    print(", ".join(hex(a) for a in m["addresses"]).ljust(10), lines[m["line_number"] - 1].strip())
+' &lt; f.json
+0x1001547  if (k &lt;= 3) {
+0x1001549  iVar11 = weight;
+0x1001576  return 10 + (iVar11 &lt;&lt; 1);
+0x1001568  return 5;
+0x100156d  return iVar11 + 7;
+0x1001561  return iVar11 &lt;&lt; 2;
+0x100157d  return -1;</pre>
+
+<p>And the machine code they point at, trimmed to the relevant instructions, from <code>fission_cli disasm inventory --addr 0x1001540</code>:</p>
+
+<pre>0x1001544  cmp  EDI,0x3
+0x1001547  ja   0x1001577          &lt;- if (k &lt;= 3)
+0x1001549  mov  EAX,ESI            &lt;- iVar11 = weight;
+  ...
+0x100155b  jmp  RCX                   (the switch's jump table)
+0x100155d  shl  EAX,0x2
+0x1001561  ret                     &lt;- return iVar11 &lt;&lt; 2;
+0x1001562  mov  EAX,0x5
+0x1001568  ret                     &lt;- return 5;
+0x100156d  ret                     &lt;- return iVar11 + 7;
+0x100156e  lea  EAX,[0xa + RAX*0x2]
+0x1001576  ret                     &lt;- return 10 + (iVar11 &lt;&lt; 1);
+0x100157d  ret                     &lt;- return -1;</pre>
+
+<p>The <code>if</code> maps to its conditional jump, and each <code>return</code> maps to its own <code>ret</code>. Notice what is <em>not</em> mapped in this function: the <code>switch</code> header, whose dispatch is the indirect <code>jmp RCX</code>, and the declarations and braces. We come back to the gaps below.</p>
+
+<h2>Why it was 4.8%</h2>
+
+<p>The old mappings were derived after the fact. Fission knew where each call was and where a variable with a single definition was assigned, and mapped those lines. Everything else (conditions, loops, returns, most assignments) had no address, because by the time the C was printed, nothing in the tree remembered which instruction a statement came from.</p>
+
+<p>A text-based fix is tempting: match each printed line back to the instructions after printing. It is also fragile. The CLI did a version of this when it filtered warning lines out of the output, re-aligning mappings by line text. Every mapping on a line whose text appeared twice, such as two identical <code>return x;</code> lines, was dropped.</p>
+
+<h2>How it works now: provenance on the statement</h2>
+
+<p>The fix carries the address through the whole pipeline. Every statement kind in Fission's two tree representations (assignments, <code>if</code>, <code>while</code>, <code>do</code>/<code>while</code>, <code>for</code>, <code>switch</code>, <code>return</code> and expression statements) now has a <code>StmtOrigin</code> field holding one instruction address:</p>
+
+<ul>
+<li>The <strong>builder</strong> stamps each statement it lowers from a p-code operation with that operation's instruction address, and stamps each branch, switch and return with the terminator that produced it.</li>
+<li>The <strong>structuring</strong> passes that build an <code>if</code>, loop or <code>switch</code> out of a terminator take its origin. Passes that rebuild the statement they matched keep it.</li>
+<li>The <strong>printer</strong> records the origin of each line it writes: statements, <code>if</code>/<code>while</code>/<code>for</code>/<code>switch</code> headers, the <code>} while</code> of a <code>do</code> loop, and each <code>return</code>. A <code>for</code> header carries its init, test and update.</li>
+</ul>
+
+<p>Nothing is derived from the text. The CLI's filters now report which lines they keep and renumber mappings by position, so repeated lines keep their mappings.</p>
+
+<h2>A field that cannot change the output</h2>
+
+<p>Adding a field to every statement is risky in a decompiler. Dozens of passes compare, hash and deduplicate statements. If two otherwise identical statements with different origins stopped comparing equal, folding and deduplication would change, and so would the output.</p>
+
+<p>So <code>StmtOrigin</code> is deliberately invisible: every origin compares equal to every other, hashes alike, and prints the same <code>Debug</code> output. No fold, deduplication or choice between alternative structures can depend on it. The worst a pass can do is forget to carry it, and that loses evidence, never semantics.</p>
+
+<p>That was checked, not assumed. On both measured corpora, the decompiled <code>code</code> was byte-identical before and after: 0 of 14,400 functions changed in one, and 0 of 1,500 in the other.</p>
+
+<h2>About 270 files</h2>
+
+<p>The change touched about 270 files. Most of it was mechanical: every pattern match on a statement needed a <code>..</code>, and every constructor an <code>origin</code>. Those edits were driven by the compiler's own error list, not by hand. The parts that needed thought were the builder, the terminator and structuring sites that create control flow, the printer, and the CLI.</p>
+
+<h2>Measured</h2>
+
+<p>Measured on <a href="https://bench.fission-systems.dev">FreshBench</a> M1 corpora, calling Fission the way FreshBench does:</p>
+
+<div class="tablewrap"><table>
+<tr><th>Corpus</th><th class="n">Lines mapped</th><th class="n">Functions with no mapped line</th></tr>
+<tr><td>48 builds, 14,400 functions</td><td class="n">4.8% → 51.9%</td><td class="n">2,304 → 0</td></tr>
+<tr><td>5 builds, 1,500 functions</td><td class="n">6.8% → 50.8%</td><td class="n">265 → 0</td></tr>
+</table></div>
+
+<p>"Lines" here means every non-empty output line, including declarations, braces, <code>extern</code> prototypes and labels, which have no single instruction. By kind, on six builds: assignments went from 7.5% to 86%, <code>if</code>/<code>while</code>/<code>for</code>/<code>switch</code> headers from 0% to 86%, and <code>return</code> lines from 5% to 63%. On the tree before printing, about 99% of assignments, <code>if</code>s and returns carry an origin. CPU time for the 48-build run did not move outside noise (1,148 s before, 1,086 s after).</p>
+
+<p>For context, FreshBench reports Ghidra at 67.8% and Kuna at 65.3% of lines mapped on its own measure. Fission is still below both.</p>
+
+<h2>What is still not mapped</h2>
+
+<ul>
+<li><strong><code>goto</code> lines</strong>, 3.5% of lines. The <code>goto</code> statement has no origin field yet. Adding one follows the same recipe.</li>
+<li><strong>Local initializers and copies at control-flow joins.</strong> They do not come from one instruction.</li>
+<li><strong>Some <code>switch</code> headers</strong>, like the one in the example.</li>
+<li><strong>A boundary case on 32-bit ARM.</strong> 969 of 1.2 million mapped addresses (0.08%), in armv7 clang builds, fall outside the function's range in the debug information. Fission's function body runs past the DWARF end address there, a separate function-discovery issue. The lines did come from those instructions.</li>
+</ul>
+
+<h2>Why this matters for agents</h2>
+
+<p>An AI agent that reads decompiled code and says "line 13 returns 5" makes a claim. An agent that says "line 13 returns 5, from the <code>ret</code> at 0x1001568" makes a claim you can check. Fission is built to be driven from scripts and agents (see <a href="headless-decompilation-in-ci.html">Headless decompilation in a script or a CI job</a>), and line-level provenance is part of making its output checkable, not just readable. In <a href="https://studio.fission-systems.dev">Fission Studio</a>, the same mappings are what let you click a line of C and see its instructions marked in the disassembly.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>

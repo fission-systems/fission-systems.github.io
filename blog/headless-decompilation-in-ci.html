@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headless decompilation in a script or a CI job — Fission</title>
+<meta name="description" content="Decompile every function in a binary from a shell script, branch on typed exit codes, and fail a CI job when verify finds the C is wrong. Real Fission 0.8.0 output.">
+<meta property="og:title" content="Headless decompilation in a script or a CI job">
+<meta property="og:description" content="Decompile every function in a binary from a shell script, branch on typed exit codes, and fail a CI job when verify finds the C is wrong. Real Fission 0.8.0 output.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/headless-decompilation-in-ci.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/headless-decompilation-in-ci.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-07">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Headless decompilation in a script or a CI job", "description": "Decompile every function in a binary from a shell script, branch on typed exit codes, and fail a CI job when verify finds the C is wrong. Real Fission 0.8.0 output.", "datePublished": "2026-12-07", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/headless-decompilation-in-ci.html", "mainEntityOfPage": "https://fission-systems.dev/blog/headless-decompilation-in-ci.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+<article>
+<h1>Headless decompilation in a script or a CI job</h1>
+<div class="meta">December 2026 · Fission · Tutorial</div>
+
+<p>Most decompilers are built around a GUI, with automation added later. Fission works the other way round: the command line <em>is</em> the product, and every command can answer with the same machine-readable JSON. This tutorial decompiles every function in a binary from a shell script, handles errors by exit code, and adds a correctness check that can fail a CI job. All output below is real, from Fission 0.8.0 on the small sample program in <a href="https://github.com/fission-systems/Fission/tree/main/docs/assets/demo">docs/assets/demo</a>.</p>
+
+<h2>1. One envelope for every command</h2>
+
+<p>Add <code>--contract v1</code> and the command's own <code>--json</code> flag, and every command answers with the same envelope:</p>
+
+<pre>$ fission_cli --contract v1 info inventory --json | jq .
+{
+  "command": "info",
+  "contract": "fission-cli/1",
+  "data": {
+    "arch": "x86_64",
+    "bits": 64,
+    "entry": "0x1001510",
+    "exports": 7,
+    "format": "ELF64",
+    "functions": 7,
+    "image_base": "0x1000000",
+    "imports": 3,
+    "path": "inventory",
+    "sections": 33
+  },
+  "elapsed_ms": 1214,
+  "ok": true,
+  "schema_version": 1,
+  "tool": {
+    "commit": null,
+    "name": "fission_cli",
+    "version": "0.8.0"
+  },
+  "warnings": []
+}</pre>
+
+<p>A script checks <code>ok</code>, reads <code>data</code>, and logs <code>warnings</code>. <code>fission_cli schema</code> prints the envelope's JSON Schema, and <code>fission_cli schema --list</code> lists every command. (In 0.8.0, <code>tool.commit</code> is always <code>null</code>. That was a bug, and from the next release it carries the release commit.)</p>
+
+<h2>2. Errors are data, with typed exit codes</h2>
+
+<p>A failure is an envelope too, with a stable error code. Here are its <code>ok</code> and <code>error</code> fields:</p>
+
+<pre>$ fission_cli --contract v1 decomp nosuchfile --addr 0x1 --json | jq '{ok, error}'
+{
+  "ok": false,
+  "error": {
+    "code": "input_not_found",
+    "context": {
+      "child_exit": 1
+    },
+    "hint": "Check the path; relative paths resolve against the current directory.",
+    "kind": "input",
+    "message": "binary path does not exist: nosuchfile",
+    "retryable": false
+  }
+}
+$ fission_cli --contract v1 decomp nosuchfile --addr 0x1 --json &gt;/dev/null; echo $?
+3</pre>
+
+<p><code>fission_cli schema --error-codes</code> lists every code with its exit code and whether retrying can help. For example, <code>usage_error</code> exits 2, and <code>input_not_found</code> exits 3. A script can branch on the exit code without parsing anything.</p>
+
+<h2>3. Decompile every function</h2>
+
+<p><code>list</code> returns each function with its address, size and origin. Skip imports, then decompile each function by address:</p>
+
+<pre>#!/bin/sh
+set -eu
+bin=$1; out=${2:-decompiled}; mkdir -p "$out"
+
+fission_cli --contract v1 list "$bin" --json |
+  jq -r '.data[] | select(.is_import | not) | .address' |
+while read -r addr; do
+  json="$out/$addr.json"
+  if fission_cli --contract v1 decomp "$bin" --addr "$addr" --json &gt; "$json"; then
+    jq -r '.data[0] | "// \(.name) @ \(.address)\n\(.code)"' "$json" &gt; "$out/$addr.c"
+  else
+    echo "decomp failed at $addr: $(jq -r .error.code "$json")" &gt;&amp;2
+  fi
+done</pre>
+
+<p>On the sample, one of the files it writes is:</p>
+
+<pre>// shipping_cost @ 0x1001540
+typedef uint kind;
+
+int shipping_cost(kind k, int weight)
+{
+    int iVar11;
+
+    if (k &lt;= 3) {
+        iVar11 = weight;
+        switch (k) {
+            case 1:
+                return 10 + (iVar11 &lt;&lt; 1);
+            case 2:
+                return 5;
+            case 3:
+                return iVar11 + 7;
+            default:
+                return iVar11 &lt;&lt; 2;
+        }
+    } else {
+        return -1;
+    }
+}</pre>
+
+<p>Compare it with the source: <code>case TOOL</code> (0) became the <code>default</code> of an inner switch guarded by <code>k &lt;= 3</code>. The behavior is the same, but the shape is different. That gap between same behavior and a different shape is what the next step checks.</p>
+
+<p>The decompile JSON carries more than <code>code</code>. It also has the function's <code>variables</code>, <code>frame</code> and <code>globals</code>, its declared callees, and <code>line_mappings</code> from output lines back to instruction addresses. A tool that annotates or diffs the output can use those directly.</p>
+
+<h2>4. Fail the job when the C is wrong</h2>
+
+<p><code>verify</code> runs the original machine code and the decompiled function in Fission's own emulator on the same inputs, and compares them:</p>
+
+<pre>$ fission_cli --contract v1 verify inventory --addr 0x1001540 --tier ground-truth --json \
+    | jq -c '.data.tiers.ground_truth | {category, checked, planned: .denominators.planned_runs}'
+{"category":"equivalent","checked":245,"planned":256}</pre>
+
+<p>In a CI job, treat the three outcomes separately:</p>
+
+<pre>cat=$(fission_cli --contract v1 verify "$bin" --addr "$addr" --tier ground-truth --json \
+      | jq -r '.data.tiers.ground_truth.category')
+case "$cat" in
+  equivalent)   ;;                                   # agreed on every compared run
+  diverged)     echo "::error::$addr diverged"; exit 1 ;;
+  *)            echo "::warning::$addr $cat" ;;        # inconclusive, unsupported, ...
+esac</pre>
+
+<p>Do not treat "not diverged" as "correct". From the release after 0.8.0, an agreement that could not check every planned run is reported as <code>inconclusive</code>, not <code>equivalent</code>. The run above, 245 of 256, will read <code>inconclusive</code> there. An <code>equivalent</code> means agreement on the inputs <code>verify</code> drew, not a proof for all inputs. The counts are in the JSON, so log them.</p>
+
+<h2>5. In GitHub Actions</h2>
+
+<pre>- name: Install Fission
+  run: |
+    curl -fsSL https://raw.githubusercontent.com/fission-systems/Fission/main/install.sh | sh
+    echo "$HOME/.local/bin" &gt;&gt; "$GITHUB_PATH"
+- name: Decompile
+  run: ./decompile-all.sh build/app decompiled
+- uses: actions/upload-artifact@v4
+  with: { name: decompiled, path: decompiled }</pre>
+
+<p>The install script puts <code>fission_cli</code> under <code>~/.local</code> and checks its SHA-256. Homebrew, deb/rpm, Nix and Cargo work too. Pin a version for reproducible jobs. The <a href="https://github.com/fission-systems/Fission/releases/latest">release page</a> lists the archives and their checksums.</p>
+
+<h2>Where to go next</h2>
+
+<ul>
+<li><code>fission_cli skill</code> prints a usage guide written for agents, compiled into the binary, so it always matches the version you run.</li>
+<li>If the consumer is an AI agent, the same commands are available as an MCP server, <code>fission_cli mcp</code>. See the <a href="ai-agent-decompiler-mcp-crackme.html">crackme walk-through</a>.</li>
+<li>The full command reference is in <a href="https://docs.fission-systems.dev">the docs</a>.</li>
+</ul>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>

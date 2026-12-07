@@ -32,12 +32,44 @@
     <summary>Fission's output depended on the CPU it ran on: hashbrown iterates differently on x86-64 and aarch64. How we found it, the fix, and what we checked after.</summary>
   </entry>
   <entry>
+    <title>We removed our JIT, and lost 8% of speed where it mattered</title>
+    <link href="https://fission-systems.dev/blog/removing-the-jit.html"/>
+    <id>https://fission-systems.dev/blog/removing-the-jit.html</id>
+    <published>2026-12-07T00:00:00Z</published>
+    <updated>2026-12-07T00:00:00Z</updated>
+    <summary>Fission deleted its Cranelift JIT. The interpreter costs 8% more CPU on the verify gate, and removed 29 crates, all of the emulator's unsafe code, and a WebAssembly blocker.</summary>
+  </entry>
+  <entry>
+    <title>Headless decompilation in a script or a CI job</title>
+    <link href="https://fission-systems.dev/blog/headless-decompilation-in-ci.html"/>
+    <id>https://fission-systems.dev/blog/headless-decompilation-in-ci.html</id>
+    <published>2026-12-07T00:00:00Z</published>
+    <updated>2026-12-07T00:00:00Z</updated>
+    <summary>Decompile every function in a binary from a shell script, branch on typed exit codes, and fail a CI job when verify finds the C is wrong. Real Fission 0.8.0 output.</summary>
+  </entry>
+  <entry>
+    <title>Every line of decompiled C now points back to its instruction</title>
+    <link href="https://fission-systems.dev/blog/every-line-points-to-an-instruction.html"/>
+    <id>https://fission-systems.dev/blog/every-line-points-to-an-instruction.html</id>
+    <published>2026-12-07T00:00:00Z</published>
+    <updated>2026-12-07T00:00:00Z</updated>
+    <summary>Fission's line_mappings went from 4.8% to 51.9% of output lines, with byte-identical code. Provenance carried on every statement, built so it cannot change the output.</summary>
+  </entry>
+  <entry>
     <title>An AI agent, a decompiler over MCP, and a crackme</title>
     <link href="https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html"/>
     <id>https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html</id>
     <published>2026-12-07T00:00:00Z</published>
     <updated>2026-12-07T00:00:00Z</updated>
     <summary>A recorded Claude Code session finds a crackme's key through Fission's MCP server in two decompiler calls, then verify checks the decompiled C by execution.</summary>
+  </entry>
+  <entry>
+    <title>A decompiler benchmark is not a correctness oracle</title>
+    <link href="https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html"/>
+    <id>https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html</id>
+    <published>2026-12-07T00:00:00Z</published>
+    <updated>2026-12-07T00:00:00Z</updated>
+    <summary>Three cases from Fission's own work where the similarity score and the truth went in different directions, and what we use to decide correctness instead.</summary>
   </entry>
   <entry>
     <title>The byte the decompiler dropped</title>
