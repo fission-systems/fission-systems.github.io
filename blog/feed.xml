@@ -48,6 +48,14 @@
     <summary>Decompile every function in a binary from a shell script, branch on typed exit codes, and fail a CI job when verify finds the C is wrong. Real Fission 0.8.0 output.</summary>
   </entry>
   <entry>
+    <title>Every line of decompiled C now points back to its instruction</title>
+    <link href="https://fission-systems.dev/blog/every-line-points-to-an-instruction.html"/>
+    <id>https://fission-systems.dev/blog/every-line-points-to-an-instruction.html</id>
+    <published>2026-12-07T00:00:00Z</published>
+    <updated>2026-12-07T00:00:00Z</updated>
+    <summary>Fission's line_mappings went from 4.8% to 51.9% of output lines, with byte-identical code. Provenance carried on every statement, built so it cannot change the output.</summary>
+  </entry>
+  <entry>
     <title>An AI agent, a decompiler over MCP, and a crackme</title>
     <link href="https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html"/>
     <id>https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html</id>
