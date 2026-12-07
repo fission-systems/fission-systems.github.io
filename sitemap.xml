@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
+    <loc>https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
     <loc>https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
@@ -9,7 +13,15 @@
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
+    <loc>https://fission-systems.dev/blog/headless-decompilation-in-ci.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
     <loc>https://fission-systems.dev/blog/</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://fission-systems.dev/blog/removing-the-jit.html</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
