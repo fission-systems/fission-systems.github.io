@@ -106,7 +106,7 @@ for m in f["line_mappings"]:
 0x1001561  return iVar11 &lt;&lt; 2;
 0x100157d  return -1;</pre>
 
-<p>And the machine code they point at, from <code>fission_cli disasm inventory --addr 0x1001540</code>:</p>
+<p>And the machine code they point at, trimmed to the relevant instructions, from <code>fission_cli disasm inventory --addr 0x1001540</code>:</p>
 
 <pre>0x1001544  cmp  EDI,0x3
 0x1001547  ja   0x1001577          &lt;- if (k &lt;= 3)
