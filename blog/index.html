@@ -42,6 +42,26 @@ h1{font-size:34px;margin:44px 0 24px}
 <h1>Blog</h1>
 <div class="post">
   <div class="d">December 2026</div>
+  <a href="ten-thousand-real-binaries.html">10,630 real binaries: where our loader failed, and what we fixed</a>
+  <p>Load failures on 10,630 real files went from 3,916 to 39. Most were one missing container format.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
+  <a href="testing-the-checker.html">Testing the checker: what mutation testing found in verify</a>
+  <p>Mutation testing <code>verify</code>: a 67.5% kill rate, the survivors read by hand, and why 57 gate verdicts became <em>inconclusive</em>.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
+  <a href="same-binary-two-cpus.html">Same binary, same commit, two CPUs: 4 KB of C or 17 MB</a>
+  <p>The same function decompiled to 4,370 bytes on aarch64 and 17,790,978 bytes on x86-64. The cause was hash-set iteration order, and the fix was a <code>Vec</code>.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
+  <a href="ai-agent-decompiler-mcp-crackme.html">An AI agent, a decompiler over MCP, and a crackme</a>
+  <p>A recorded Claude Code session gets a crackme and Fission's MCP server. Two decompiler calls, one line of Python, and the key. Then <code>verify</code> checks the C itself.</p>
+</div>
+<div class="post">
+  <div class="d">December 2026</div>
   <a href="the-byte-the-decompiler-dropped.html">The byte the decompiler dropped</a>
   <p>One <code>setz</code> wrote a single byte, and Fission's output lost it, so <code>count_char</code> always returned 0. How <code>verify</code> caught it, and why a similarity score could not.</p>
 </div>
