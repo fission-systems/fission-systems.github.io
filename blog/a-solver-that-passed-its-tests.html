@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our SAT solver passed every test and still gave wrong answers — Fission</title>
+<meta name="description" content="Fission's own Rust SMT solver gave false UNSAT proofs with every test green. The bugs, why hand-written tests missed them, and the Z3 differential that found them.">
+<meta property="og:title" content="Our SAT solver passed every test and still gave wrong answers">
+<meta property="og:description" content="Fission's own Rust SMT solver gave false UNSAT proofs with every test green. The bugs, why hand-written tests missed them, and the Z3 differential that found them.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-08">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Our SAT solver passed every test and still gave wrong answers", "description": "Fission's own Rust SMT solver gave false UNSAT proofs with every test green. The bugs, why hand-written tests missed them, and the Z3 differential that found them.", "datePublished": "2026-12-08", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html", "mainEntityOfPage": "https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+<article>
+<h1>Our SAT solver passed every test and still gave wrong answers</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>Fission has its own SMT solver, written in Rust with no bindings to Z3 or any other C or C++ solver. It bit-blasts bit-vector formulas into an and-inverter graph, turns that into clauses, and runs a CDCL SAT search. The emulator uses it to decide which symbolic paths are feasible, and <code>fission_cli verify</code> uses it to try to prove that a decompiled function computes the same thing as the machine code.</p>
+
+<p>For a while, it gave wrong answers, and every one of its tests passed. This post is about the bugs, why the tests could not see them, and the check that did.</p>
+
+<h2>Why a wrong answer here is expensive</h2>
+
+<p>When <code>verify</code> asks the solver "is there an input where the decompiled code and the machine code disagree?", an answer of UNSAT means no such input exists, and <code>verify</code> reports the function as equivalent. So a wrong UNSAT is not a small error. It is a false proof that the decompiler's output is correct. A wrong SAT is the opposite: the emulator follows a path that cannot happen.</p>
+
+<h2>The bugs</h2>
+
+<p>Each of these is now a written invariant in the solver's <a href="https://github.com/fission-systems/Fission/blob/main/crates/fission-solver/AGENTS.md">contributor guide</a>, with what it used to do:</p>
+
+<ul>
+<li><strong>Operations without a circuit became zeros.</strong> An operation the bit-blaster could not encode was lowered to all-false bits. That made <code>x*3 != x*5</code> UNSAT, a false equivalence proof. If-then-else was one of those operations, and the symbolic check merges a branchy function's results with if-then-else. Both sides of a function like <code>clamp</code> came out as 0, and the "proof" was <code>0 == 0</code>.</li>
+<li><strong>A shift by a symbolic amount was the identity.</strong> <code>x &lt;&lt; y</code> was encoded as <code>x</code>.</li>
+<li><strong>A clause could arrive already false and never be looked at.</strong> The SAT core attached each new clause without reading the assignments already fixed at level 0. The bit-vector layer loads each assertion's unit clause before the clauses that connect assertions, so <code>x == 0</code> followed by <code>x + x != 0</code> was SAT.</li>
+<li><strong>Unsatisfiability was not sticky.</strong> Once adding a clause had proven the problem inconsistent, later calls ignored it and the next search ran on a partial clause set.</li>
+<li><strong>Garbage collection deleted input clauses.</strong> Collection was meant to remove learned clauses only, but it told them apart by a boundary that was never set. Once a search passed about a hundred conflicts it deleted clauses of the problem itself, and pigeonhole problems, and bit-vector problems from five bits up, came back SAT.</li>
+</ul>
+
+<h2>Why the tests did not see them</h2>
+
+<p>The hand-written tests asked the questions their author thought of. None of them put the same variable on both sides of an operation, shared subterms between assertions, or was large enough to reach garbage collection. Each bug needed a shape nobody had written down.</p>
+
+<p>There was a second, quieter problem. An UNSAT answer cannot check itself. A SAT answer comes with a model you can plug back in; an UNSAT answer is just a claim. The only way to check it is a second, independent solver.</p>
+
+<h2>The check that found them</h2>
+
+<p>Two checks now guard the solver, and they do different jobs.</p>
+
+<p><strong>Definitions.</strong> A conformance matrix (<a href="https://github.com/fission-systems/Fission/blob/main/docs/architecture/SOLVER_CONFORMANCE.md">SOLVER_CONFORMANCE.md</a>) checks every supported bit-vector operation against its SMT-LIB definition, exhaustively at 4 bits: every symbolic pair, every constant pair, division by zero, signed overflow, shift amounts at and past the width. This catches a wrong circuit.</p>
+
+<p><strong>A differential against Z3.</strong> A test generates random formulas, from only the operations the solver claims to support, and asks both this solver and Z3 the same question. Z3 runs as a separate process; nothing is linked. A disagreement is a bug in one of them. Every SAT is also checked as a model: the values this solver reports are pinned in Z3's copy, which must stay satisfiable. A failure is shrunk before it is printed, and every case is seeded so one can be re-run alone.</p>
+
+<p>The differential is what found the SAT-core bugs, because it builds the shapes no one thought to write. It started at 4 to 8 bits from one width. It now has eight modes: widths 1 to 64 with boundary constants, mixed widths, arrays, memory read through the emulator's oracle, formulas rebuilt through the folding constructors, and one solver asked many questions in a row (<a href="https://github.com/fission-systems/Fission/pull/964">#964</a>).</p>
+
+<p>On main, at 3,000 cases per mode in release, the result was 0 wrong verdicts and 0 wrong models. (Seven of 6,000 multi-question sessions failed, all on one misreading in the test harness itself; those are now counted apart.) Before trusting that zero, the harness itself was tested by planting defects in the solver, including shift saturation, a model polarity off by one, dropped lemmas, and assumptions leaking into the clause set. Each was caught by its mode. A check that reports zero is only worth something once you have seen it report a bug.</p>
+
+<h2>Giving up honestly</h2>
+
+<p>Random formulas with a 64-bit multiplier can take a solver minutes. So a query can now have a budget, counted in SAT conflicts rather than seconds, so the answer does not depend on how busy the machine is. A query that runs out answers <em>Unknown</em>, and Unknown is never treated as a verdict: <code>is_true</code> needs an explicit UNSAT of the negation, not a failure to find a model.</p>
+
+<p>The differential then showed the solver gave up too often on problems that were satisfiable. The SAT core had no restarts, so a search whose first decisions went wrong spent its whole budget below them. Adding restarts on the Luby sequence, MiniSat's schedule, changed the give-ups at a 20,000-conflict budget over 3,000 cases each (<a href="https://github.com/fission-systems/Fission/pull/974">#974</a>):</p>
+
+<div class="tablewrap"><table>
+<tr><th>Mode</th><th class="n">Gave up</th><th class="n">Slowest case</th><th class="n">Wall time</th></tr>
+<tr><td>Mixed widths</td><td class="n">34 → 6</td><td class="n">109 s → 16 s</td><td class="n">356 s → 67 s</td></tr>
+<tr><td>Widths 1–64</td><td class="n">84 → 12</td><td class="n">32 s → 12 s</td><td class="n">256 s → 128 s</td></tr>
+</table></div>
+
+<p>Zero wrong verdicts and zero wrong models with restarts off and on.</p>
+
+<h2>What it covers, and what it does not</h2>
+
+<p>The differential cannot see what Z3 has no term for. Whatever this solver accepts beyond SMT-LIB needs its own check against a definition, or must answer Unknown. And agreeing with Z3 is not the same as being right: the division circuit is ported from Z3, so a test that agrees with Z3 shows the port is faithful. That is why the definition-based matrix exists alongside it.</p>
+
+<p>The regression test that started this is still there. It takes the decompiled <code>clamp</code>, swaps its two branches, and asserts that the solver does <em>not</em> prove the swapped version equivalent. With if-then-else lowered to zeros, it did.</p>
+
+<h2>The lesson</h2>
+
+<p>A solver's tests passing tells you that the questions you asked got the answers you expected. It says nothing about the questions you did not think to ask, and for a solver, an UNSAT you cannot check is the dangerous kind. A second, independent implementation and generated inputs are what found these bugs. In a tool whose job is to tell you whether decompiled code is correct, that check is not optional.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>

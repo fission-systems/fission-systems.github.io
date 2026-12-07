@@ -32,6 +32,14 @@
     <summary>Fission's output depended on the CPU it ran on: hashbrown iterates differently on x86-64 and aarch64. How we found it, the fix, and what we checked after.</summary>
   </entry>
   <entry>
+    <title>Our SAT solver passed every test and still gave wrong answers</title>
+    <link href="https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html"/>
+    <id>https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html</id>
+    <published>2026-12-08T00:00:00Z</published>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>Fission's own Rust SMT solver gave false UNSAT proofs with every test green. The bugs, why hand-written tests missed them, and the Z3 differential that found them.</summary>
+  </entry>
+  <entry>
     <title>A decompiler in a browser tab, with no server behind it</title>
     <link href="https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html"/>
     <id>https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html</id>
