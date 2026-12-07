@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A decompiler in a browser tab, with no server behind it — Fission</title>
+<meta name="description" content="Fission Studio runs the whole decompiler as WebAssembly in the page. How it stays the same code as the CLI, what it costs, and a verifier bug only the wasm32 build could find.">
+<meta property="og:title" content="A decompiler in a browser tab, with no server behind it">
+<meta property="og:description" content="Fission Studio runs the whole decompiler as WebAssembly in the page. How it stays the same code as the CLI, what it costs, and a verifier bug only the wasm32 build could find.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-08">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "A decompiler in a browser tab, with no server behind it", "description": "Fission Studio runs the whole decompiler as WebAssembly in the page. How it stays the same code as the CLI, what it costs, and a verifier bug only the wasm32 build could find.", "datePublished": "2026-12-08", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html", "mainEntityOfPage": "https://fission-systems.dev/blog/a-decompiler-in-a-browser-tab.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+<article>
+<h1>A decompiler in a browser tab, with no server behind it</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p><a href="https://studio.fission-systems.dev">Fission Studio</a> is a web page where you can drop an x86 or x86-64 ELF or PE file, decompile its functions to C, check that C against the machine code by running both, step through a function in an emulator, and patch bytes. There is no server doing the work. The whole of Fission runs inside the tab as a WebAssembly module, and the file never leaves it. This post is about how that is built, what it costs, and a bug in the verifier that only the WebAssembly build could find.</p>
+
+<h2>The same code as the command line</h2>
+
+<p>Fission is a command-line tool first. Every command can answer with a JSON envelope, and that contract is the product (see <a href="headless-decompilation-in-ci.html">Headless decompilation in a script or a CI job</a>). Studio does not have its own analysis. The rule, written down in <a href="https://github.com/fission-systems/Fission/blob/main/docs/adr/0024-studio-browser-workbench.md">ADR 0024</a>, is that every answer the page shows is the payload that <code>fission_cli … --json</code> prints for the same request, built by the same function the CLI prints with. JavaScript lays out answers and assembles requests. It computes no offsets and makes no decisions.</p>
+
+<p>That rule exists because of history. Fission once had a native desktop app and a terminal UI. Both kept their own state, and both drifted from the CLI until they were removed. A browser page that is only a client of the CLI's contract cannot drift that way: a capability reaches Studio by becoming a CLI command first.</p>
+
+<p>The module itself, <code>fission-wasm</code>, is small at the boundary. It is built for <code>wasm32-wasip1</code> and exports five functions over its linear memory: allocate, free, call, and two to read the answer. A request is one JSON object; the binary is passed as bytes with the <code>load</code> request. The module reads no files, writes none, and starts no processes or threads. The page's WASI host is about 150 lines in the repository: a clock, random bytes, stderr, and no file system.</p>
+
+<h2>What "no server" means here</h2>
+
+<ul>
+<li><strong>Nothing is uploaded.</strong> The page's Content-Security-Policy is <code>default-src 'self'</code> with <code>connect-src 'self'</code>, so the page cannot send anything to another origin. The only thing the worker fetches is the module, from the same origin.</li>
+<li><strong>Your file is never run natively.</strong> Verification and the emulator use Fission's own p-code emulator, inside the module. The browser never executes the binary's machine code.</li>
+<li><strong>Your work stays in the browser.</strong> Names, signatures, notes and patches are saved in <code>localStorage</code>, keyed by the file's SHA-256, and are restored only when you ask.</li>
+</ul>
+
+<p>The analysis project you export is the same <code>.fission.json</code> file that <code>fission_cli db</code> writes, so work started in the browser can continue on the command line against the original binary.</p>
+
+<h2>What it costs</h2>
+
+<p>A whole decompiler, with its processor specifications and emulator, is not a small download. The live site reports a 29.9 MB module, served with gzip: the transfer is 17.4 MB. The measured numbers for the release build, in a 4-core container under Node's WASI on the 21-function test program, are in the module's README:</p>
+
+<div class="tablewrap"><table>
+<tr><th>Step</th><th class="n">Median of 3</th></tr>
+<tr><td><code>load</code> (parse and find functions)</td><td class="n">2,613 ms</td></tr>
+<tr><td><code>decomp</code> of one function</td><td class="n">257 ms</td></tr>
+<tr><td><code>emu.create</code></td><td class="n">882 ms</td></tr>
+<tr><td><code>disasm</code></td><td class="n">2 ms</td></tr>
+</table></div>
+
+<p>Linear memory after that run was about 408 MB. The module is single-threaded, carries the x86 processor files only, and has no FID signature packs. There is no time limit on a decompile: nothing in the single-threaded module interrupts one that runs long. Those limits are listed in the README rather than hidden, and anything that needs a host, such as live debugging of a real process, stays in the CLI.</p>
+
+<h2>The bug only the WebAssembly build could find</h2>
+
+<p>Fission's <code>verify</code> runs the machine code and the decompiled function on the same inputs and compares the results. The inputs come from a seeded generator, so a run is reproducible: the same seed must give the same inputs on every machine.</p>
+
+<p>When the WebAssembly build first ran <code>verify</code> on the test program's <code>sum_bytes</code>, it checked 252 runs. The native CLI checked 253 for the same seed. Bisecting with <code>--runs</code> put the first difference at run 12.</p>
+
+<p>The cause was one line that picks one of 24 "edge" values (0, 1, <code>0x7f</code>, <code>0x80</code>, the maximum of each width, and so on) for an input from a 64-bit hash:</p>
+
+<pre>EDGES[(h &gt;&gt; 8) as usize % EDGES.len()]</pre>
+
+<p>and the fixed version:</p>
+
+<pre>fn edge_index(h: u64) -&gt; usize {
+    ((h &gt;&gt; 8) % EDGES.len() as u64) as usize
+}</pre>
+
+<p>On a 64-bit host, <code>usize</code> is 64 bits and the cast keeps the whole hash. On <code>wasm32</code>, <code>usize</code> is 32 bits, so the cast threw away the top half of the hash <em>before</em> the modulo, and the same seed picked a different edge value. Nothing crashed. The verifier just quietly drew different inputs on a different word size.</p>
+
+<p>The fix reduces in <code>u64</code> first and converts only the small result (<a href="https://github.com/fission-systems/Fission/pull/1849">#1849</a>). The same pattern was fixed in one other place, a shuffle in the metamorphic checks. On 64-bit hosts the arithmetic is identical, so no native result changed. After the fix, the module's <code>verify</code> answer equals the native <code>fission_cli verify --json</code> output, field for field, on all 21 functions of the test program.</p>
+
+<p>The test that guards it is worth a note. A unit test pins the arithmetic, but on a 64-bit machine the old code passes that test too, so it cannot catch a regression where it matters. The test that does fail without the fix is the WebAssembly smoke test, which asserts that <code>sum_bytes</code> checks exactly 253 runs. Before the fix, it failed with <code>252 !== 253</code>.</p>
+
+<h2>Honest verdicts, in the browser too</h2>
+
+<p>Studio shows <code>verify</code>'s answer the way the CLI gives it, including how many runs were checked. On the live site today, <code>sum_bytes</code> shows <em>Unknown (inconclusive)</em>, with "253 of 256 planned runs checked" and the three runs the emulator could not model. An agreement that could not check every planned run is not reported as equivalent, and even a full agreement is evidence on sampled inputs, not a proof. The page says so under every verdict.</p>
+
+<h2>Try it</h2>
+
+<p>Open <a href="https://studio.fission-systems.dev">studio.fission-systems.dev</a> and pick one of the two samples: the 21-function C program that <code>verify</code> is tested against, or a 1 MB Go "hello world" with its runtime. The interface is in English, Korean, Japanese and Simplified Chinese. The page and the module are built from the <a href="https://github.com/fission-systems/Fission/tree/main/web/studio">same repository</a> as the CLI, with no npm packages, bundler or CDN.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
