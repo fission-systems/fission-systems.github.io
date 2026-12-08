@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From bytes to C: one function through Fission — Fission</title>
+<meta name="description" content="One small x86-64 function followed through every stage of Fission: bytes, instructions, p-code, the internal tree, C, verify and the emulator, with the command for each.">
+<meta property="og:title" content="From bytes to C: one function through Fission">
+<meta property="og:description" content="One small x86-64 function followed through every stage of Fission: bytes, instructions, p-code, the internal tree, C, verify and the emulator, with the command for each.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/bytes-to-c.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/bytes-to-c.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-08">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "From bytes to C: one function through Fission", "description": "One small x86-64 function followed through every stage of Fission: bytes, instructions, p-code, the internal tree, C, verify and the emulator, with the command for each.", "datePublished": "2026-12-08", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/bytes-to-c.html", "mainEntityOfPage": "https://fission-systems.dev/blog/bytes-to-c.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+<article>
+<h1>From bytes to C: one function through Fission</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>A decompiler is usually shown as a black box: bytes go in, C comes out. This post opens the box for one small function. We follow it through every stage Fission has, with the command that shows each stage, so you can run the same commands on your own binaries. Every output below is from Fission 1.0.0 on macOS, unedited except where a note in the output says it was trimmed or wrapped.</p>
+
+<h2>The function</h2>
+
+<p>The binary is <code>crackme</code> from the repository's <a href="https://github.com/fission-systems/Fission/tree/main/docs/assets/demo">demo folder</a>, an x86-64 Linux ELF built with <code>zig cc -O1</code>. Its source is next to it, and this is the function we follow:</p>
+
+<pre>int check_key(const char *key)
+{
+    unsigned long long acc = 0;
+    unsigned n = 0;
+
+    for (; *key != '\0'; key++, n++)
+        acc = (acc &lt;&lt; 8) | (unsigned char)(*key ^ (0x5a + 13 * n));
+    return n == 8 &amp;&amp; acc == 0x285402b2fce89bd1ULL;
+}</pre>
+
+<p>Fission never sees this source. It sees 96 bytes at <code>0x1001560</code>.</p>
+
+<h2>1. Find it</h2>
+
+<pre>$ fission_cli list crackme
+Functions (5):
+           Address      Size  Name
+────────────────────────────────────────────────────────────
+  0x000001001530      43  _start [export]
+  0x000001001560      96  check_key [export]
+  0x0000010015c0      91  main [export]
+  0x000001001620     102  __libc_csu_init [export]
+  0x000001001690       6  __libc_csu_fini [export]</pre>
+
+<p>This binary keeps its symbol table, so the name is free. On a stripped binary you would start from <code>main</code> and follow its calls with <code>xrefs</code> or <code>callgraph</code>.</p>
+
+<h2>2. Bytes and instructions</h2>
+
+<p><code>disasm --function</code> decodes the whole function: 32 instructions. The loop is the middle of it:</p>
+
+<pre>$ fission_cli disasm crackme --addr 0x1001560 --function
+  (trimmed to the loop)
+  ...
+  0x000001001580  49 89 f0                  mov R8,RSI
+  0x000001001583  49 c1 e0 08               shl R8,0x8
+  0x000001001587  30 ca                     xor DL,CL
+  0x000001001589  0f b6 f2                  movzx ESI,DL
+  0x00000100158c  4c 09 c6                  or RSI,R8
+  0x00000100158f  0f b6 54 07 01            movzx EDX,byte ptr [RDI + RAX*0x1 + 0x1]
+  0x000001001594  48 83 c0 01               add RAX,0x1
+  0x000001001598  80 c1 0d                  add CL,0xd
+  0x00000100159b  84 d2                     test DL,DL
+  0x00000100159d  75 e1                     jnz 0x1001580
+  0x00000100159f  83 f8 08                  cmp EAX,0x8
+  ...</pre>
+
+<p>You can already read the algorithm here: <code>RSI</code> is the accumulator, shifted left by 8 each round; <code>CL</code> is the mask, starting at <code>0x5a</code> and growing by <code>0xd</code>; <code>RAX</code> counts characters. The decoder that produced this is driven by SLEIGH processor specifications, which Fission compiles itself (<code>fission-slacomp</code>) the first time they are needed. Ghidra is not involved at run time.</p>
+
+<h2>3. P-code: what each instruction does</h2>
+
+<p>Instructions are not what the rest of the pipeline works on. Each one is lifted into p-code, a small language of explicit operations on explicit locations. <code>raw-pcode</code> prints it before any analysis. This is the one instruction <code>xor DL,CL</code>:</p>
+
+<pre>$ fission_cli raw-pcode crackme --addr 0x1001560
+  (trimmed to one instruction)
+  ...
+  [0084] 0x1001587 Copy  v(space=4,off=0x200,size=1) &lt;- const(0x0:1)
+  [0085] 0x1001587 Copy  v(space=4,off=0x20b,size=1) &lt;- const(0x0:1)
+  [0086] 0x1001587 IntXor  v(space=4,off=0x10,size=1) &lt;- v(space=4,off=0x10,size=1), v(space=4,off=0x8,size=1)
+  [0087] 0x1001587 IntSLess  v(space=4,off=0x207,size=1) &lt;- v(space=4,off=0x10,size=1), const(0x0:1)
+  [0088] 0x1001587 IntEqual  v(space=4,off=0x206,size=1) &lt;- v(space=4,off=0x10,size=1), const(0x0:1)
+  [0089] 0x1001587 IntAnd  v(space=2,off=0x59300,size=1) &lt;- v(space=4,off=0x10,size=1), const(0xff:1)
+  [0090] 0x1001587 PopCount  v(space=2,off=0x59400,size=1) &lt;- v(space=2,off=0x59300,size=1)
+  [0091] 0x1001587 IntAnd  v(space=2,off=0x59500,size=1) &lt;- v(space=2,off=0x59400,size=1), const(0x1:1)
+  [0092] 0x1001587 IntEqual  v(space=4,off=0x202,size=1) &lt;- v(space=2,off=0x59500,size=1), const(0x0:1)
+  ...</pre>
+
+<p>Space 4 is the register file (<code>0x10</code> is <code>DL</code>, <code>0x8</code> is <code>CL</code>, <code>0x200</code>–<code>0x20b</code> are the flags) and space 2 holds temporaries. One XOR is nine operations: the XOR itself (op 0086), and eight that set the carry, overflow, sign, zero and parity flags. The parity flag alone takes four.</p>
+
+<p>The whole function lifts to 217 p-code operations, and 69 of them write a flag. Almost none of those flags are ever read: only the two <code>test</code>/conditional-jump pairs and the two <code>cmp</code>/<code>setz</code> pairs read one. Removing that dead weight is one of the first jobs of the stages that follow.</p>
+
+<p><code>pcode-topology --json</code> shows the control flow the p-code forms: five blocks, and block 2 (the loop body, 107 operations) has itself as a successor.</p>
+
+<pre>$ fission_cli pcode-topology crackme --addr 0x1001560 --json
+  (trimmed to the blocks and some of their fields)
+  {"index": 0, "op_count": 17,  "successors": [1, 4], "terminal_opcode": "CBranch"}
+  {"index": 1, "op_count": 25,  "successors": [2]}
+  {"index": 2, "op_count": 107, "successors": [2, 3], "terminal_opcode": "CBranch"}
+  {"index": 3, "op_count": 51,  "successors": [],     "terminal_opcode": "Return"}
+  {"index": 4, "op_count": 17,  "successors": [],     "terminal_opcode": "Return"}</pre>
+
+<h2>4. From p-code to a tree</h2>
+
+<p>Between p-code and C, Fission builds its internal representation in a few stages:</p>
+
+<ol>
+<li><strong>Build:</strong> values get single definitions (SSA), so each use knows which write it reads, and the stack, arguments and return value are recovered from the ABI.</li>
+<li><strong>Normalize:</strong> dead code goes (most of those 69 flag writes), expressions are folded, and loads and stores are given types and names where the evidence supports it.</li>
+<li><strong>Structure:</strong> the control-flow graph is turned into <code>if</code>, loops and <code>return</code> using dominance and post-dominance. Here: block 0's branch becomes an <code>if</code>, the self-loop on block 2 becomes a <code>do</code>/<code>while</code>, and the two <code>Return</code> blocks become the two <code>return</code> statements.</li>
+<li><strong>Render:</strong> the tree is printed as C.</li>
+</ol>
+
+<p><code>pcode-stages --json</code> and <code>nir-stats --json</code> report what each stage did for one function: how long it took, which passes changed something, and counters for every decision a pass made or declined. They are diagnostics for people working on Fission, but they are also how you find out why a function came out the way it did.</p>
+
+<h2>5. The C</h2>
+
+<pre>$ fission_cli decomp crackme --addr 0x1001560
+// ============================================
+// Function: check_key @ 0x1001560
+// ============================================
+
+int check_key(const char* key)
+{
+    uchar xVar96;
+    char xVar97;
+    uchar xVar98;
+    uint uVar99;
+    uint uVar12;
+    uint uVar29;
+    uint uVar6;
+    uint uVar93;
+    unsigned long long xVar92;
+    unsigned long long xVar95;
+
+    {
+        xVar98 = (uchar)*key;
+        if (xVar98) {
+            xVar97 = 90;
+            xVar96 = 0;
+            uVar6 = 0;
+            uVar12 = 0;
+            uVar99 = 0;
+            uVar29 = 0;
+            do {
+                xVar92 = (unsigned long long)(xVar98 ^ xVar97) | ((unsigned long long)uVar99 | (unsigned long long)uVar29 &lt;&lt; 32) &lt;&lt; 8;
+                uVar99 = (uint)xVar92;
+                uVar29 = (uint)(xVar92 &gt;&gt; 32);
+                uVar93 = *(uchar *)((uint8_t *)(key + ((unsigned long long)xVar96 | (unsigned long long)(uVar6 % 16777216) &lt;&lt; 8 | (unsigned long long)uVar12 &lt;&lt; 32)) + 1);
+                xVar98 = (uchar)(unsigned long long)uVar93;
+                xVar95 = ((unsigned long long)xVar96 | (unsigned long long)(uVar6 % 16777216) &lt;&lt; 8 | (unsigned long long)uVar12 &lt;&lt; 32) + 1;
+                xVar96 = (uchar)xVar95;
+                uVar6 = (uint)((uint)xVar95 &gt;&gt; 8) % 16777216;
+                uVar12 = (uint)(xVar95 &gt;&gt; 32);
+                xVar97 += 13;
+            } while ((uchar)uVar93);
+            return xVar92 == 2905950627331349457 &amp; (uint)xVar95 == 8;
+        } else {
+            return 0;
+        }
+    }
+}</pre>
+
+<p>The shape is right: an early <code>return 0</code> for an empty string, a <code>do</code>/<code>while</code> over the characters, a mask that starts at 90 and grows by 13, and a final test that the length is 8 and the accumulator equals <code>2905950627331349457</code> (<code>0x285402b2fce89bd1</code>). The <code>&amp;</code> where the source has <code>&amp;&amp;</code> gives the same result, because both sides are 0 or 1.</p>
+
+<p>The variables are not right. The 64-bit accumulator is kept as two 32-bit halves (<code>uVar99</code>, <code>uVar29</code>) and glued back together every round, and the index is split three ways (a byte, a 24-bit middle, a high half). The machine code does none of that: it uses one 64-bit register for each. The C is still equivalent, but a person has to see through it. This is the kind of output the readability work in Fission is about.</p>
+
+<h2>6. Is it right?</h2>
+
+<p>Readable or not, the C should compute what the machine code computes. <code>verify</code> checks that by running both: the machine code in Fission's emulator, and the tree the C was printed from in an interpreter, from the same generated inputs, comparing the return value, every call and every store outside the stack frame.</p>
+
+<pre>$ fission_cli verify crackme --addr 0x1001560 --tier ground-truth
+(one line, wrapped here)
+ground_truth: Inconclusive { reason: "partial sampled agreement: 252 of 256 planned runs
+  checked (2 unknown, 0 interpreter errors, 2 emulator errors); first unknown: the tree did
+  not finish within the interpreter budget (machine=Skipped); a budget is not a termination
+  difference" } (252/256 checked)</pre>
+
+<p>All 252 runs that could be compared agreed, and none diverged. Four could not be compared, so the verdict is <em>inconclusive</em>, not <em>equivalent</em>. Fission reports what it checked rather than rounding up. How <code>verify</code> works is in <a href="checking-a-decompiler-by-running-it.html">Checking a decompiler by running it</a>.</p>
+
+<h2>7. Use it</h2>
+
+<p>The point of reading <code>check_key</code> is to get the key. The check is invertible: split the constant into 8 bytes, highest first, and undo each XOR.</p>
+
+<pre>$ python3 -c "
+c = 0x285402b2fce89bd1
+print(''.join(chr(b ^ ((0x5a + 13*i) &amp; 0xff)) for i, b in enumerate(c.to_bytes(8, 'big'))))"
+r3v3rs3d</pre>
+
+<p>To confirm it without running an untrusted Linux binary on your machine, run it in Fission's emulator. <code>sandbox</code> passes everything after <code>--</code> to the guest as <code>argv</code>:</p>
+
+<pre>$ fission_cli sandbox crackme -- r3v3rs3d
+Access granted.
+$ fission_cli sandbox crackme -- wrongkey
+Wrong key.</pre>
+
+<h2>Every command, in one place</h2>
+
+<pre>fission_cli list         crackme
+fission_cli disasm       crackme --addr 0x1001560 --function
+fission_cli raw-pcode    crackme --addr 0x1001560
+fission_cli pcode-topology crackme --addr 0x1001560 --json
+fission_cli pcode-stages crackme --addr 0x1001560 --json
+fission_cli nir-stats    crackme --addr 0x1001560 --json
+fission_cli decomp       crackme --addr 0x1001560
+fission_cli verify       crackme --addr 0x1001560 --tier ground-truth
+fission_cli sandbox      crackme -- r3v3rs3d</pre>
+
+<p>Each one also takes <code>--contract v1 --json</code> and answers in the same envelope, which is how scripts and agents use them; <a href="ai-agent-decompiler-mcp-crackme.html">An AI agent, a decompiler over MCP, and a crackme</a> shows an agent solving this same binary over MCP. To try the stages without installing anything, <a href="https://studio.fission-systems.dev">Fission Studio</a> runs the same engine in the browser.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>

@@ -32,6 +32,14 @@
     <summary>Fission's output depended on the CPU it ran on: hashbrown iterates differently on x86-64 and aarch64. How we found it, the fix, and what we checked after.</summary>
   </entry>
   <entry>
+    <title>From bytes to C: one function through Fission</title>
+    <link href="https://fission-systems.dev/blog/bytes-to-c.html"/>
+    <id>https://fission-systems.dev/blog/bytes-to-c.html</id>
+    <published>2026-12-08T00:00:00Z</published>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>One small x86-64 function followed through every stage of Fission: bytes, instructions, p-code, the internal tree, C, verify and the emulator, with the command for each.</summary>
+  </entry>
+  <entry>
     <title>Our SAT solver passed every test and still gave wrong answers</title>
     <link href="https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html"/>
     <id>https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html</id>
