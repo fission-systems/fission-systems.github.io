@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fission — エージェントのための逆コンパイラ CLI</title>
-<meta name="description" content="Fission は ELF・PE・Mach-O バイナリを C に逆コンパイルします。AI エージェントとスクリプト向けのバージョン管理された JSON 契約を備えた Rust CLI で、verify コマンドが出力を実行して確かめます。">
+<title>Fission — エージェントとスクリプトのためのバイナリ解析ツールキット</title>
+<meta name="description" content="Fission は ELF・PE・Mach-O バイナリを解析します。逆アセンブル、相互参照、コールグラフ、型復元、C への逆コンパイラ、エミュレータ、ファジング、verify を備えています。AI エージェントとスクリプト向けの安定した JSON 契約と MCP サーバーを持つ Rust CLI です。">
 <meta name="naver-site-verification" content="0be375271673b3ec81a424f529ad2a47e60ff263">
-<meta property="og:title" content="Fission — エージェントのための逆コンパイラ CLI">
-<meta property="og:description" content="ELF・PE・Mach-O を C へ。JSON 契約、型付き終了コード、エミュレータで確かめた出力。Rust、Apache-2.0。">
+<meta property="og:title" content="Fission — エージェントとスクリプトのためのバイナリ解析ツールキット">
+<meta property="og:description" content="ELF・PE・Mach-O を逆アセンブル、逆コンパイル、エミュレート、ファジング、検証。安定した JSON 契約、MCP サーバー。Rust、Apache-2.0。">
 <meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
 <meta property="og:url" content="https://fission-systems.dev/ja/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Decompiler CLI for AI agents and scripts: ELF, PE and Mach-O binaries to C, with a versioned JSON contract, an MCP server, and a verify command that checks the output by execution.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Binary analysis toolkit for AI agents and scripts: disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator, fuzzing and verify for ELF, PE and Mach-O, with a versioned JSON contract and an MCP server.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
 <link rel="canonical" href="https://fission-systems.dev/ja/">
 <link rel="alternate" hreflang="en" href="https://fission-systems.dev/">
 <link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/">
@@ -100,8 +100,8 @@ footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);colo
   <div class="rule"></div>
 
   <div class="hero">
-    <h1>エージェントとスクリプトのための逆コンパイラ CLI。</h1>
-    <p class="lede">Fission は ELF・PE・Mach-O バイナリを C に変換します。すべてのコマンドがバージョン管理された JSON 契約で応答し、<code>verify</code> は出力を元の機械語と並べて実行して確かめます。</p>
+    <h1>エージェントとスクリプトのためのバイナリ解析。</h1>
+    <p class="lede">Fission は ELF・PE・Mach-O バイナリを読み込み、逆アセンブル、相互参照、コールグラフ、型復元、C への逆コンパイラ、エミュレータ、ファザーを提供します。すべてのコマンドがバージョン管理された JSON 契約で応答し、<code>verify</code> は逆コンパイルした C を元の機械語と並べて実行して確かめます。</p>
     <div class="install">
       <span class="p">$</span><code id="cmd">brew install fission-systems/tap/fission-cli</code>
       <button class="copy" type="button" data-copy="cmd" data-done="コピーしました">コピー</button>
@@ -160,8 +160,8 @@ fission_cli schema --error-codes</pre>
     <h2>読み込めるもの</h2>
     <table>
       <tr><td>形式</td><td>ELF、PE、Mach-O、そして <code>--language</code> と <code>--base</code> を指定すればファームウェアやシェルコードなどの raw イメージ。</td></tr>
-      <tr><td>テスト済み</td><td>ELF x86-64・x86-32・ARM32、PE x64・x86。AArch64 は FreshBench コーパスに含まれます。Sleigh が記述するその他のアーキテクチャはベストエフォートです。</td></tr>
-      <tr><td>CLI のその他の機能</td><td>逆アセンブル、相互参照、コールグラフ、パッチ、スクリプト、エミュレータサンドボックス、デバッガ。</td></tr>
+      <tr><td>1.0 の約束</td><td>ELF x86-64・x86-32・ARM32/Thumb、PE x64・x86。AArch64 は FreshBench コーパスに含まれます。Sleigh が記述するその他のアーキテクチャはベストエフォートです。</td></tr>
+      <tr><td>できること</td><td>逆アセンブル、相互参照、コールグラフ、関数識別、型復元、C への逆コンパイル、エミュレータサンドボックス、カバレッジガイド付きファジング、<code>verify</code>、パッチ、スクリプト、Windows デバッガ。MCP サーバーは 27 のツールを提供します。</td></tr>
       <tr><td>動作環境</td><td>Linux x86-64・arm64、macOS Apple silicon・Intel、Windows x64、Android arm64(Termux)。</td></tr>
       <tr><td>ライセンス</td><td>Apache-2.0。すべてのリリースファイルに SHA-256 と署名付きのビルド来歴があります。</td></tr>
     </table>

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fission — a decompiler CLI for agents</title>
-<meta name="description" content="Fission decompiles ELF, PE and Mach-O binaries to C. A Rust CLI with a versioned JSON contract for AI agents and scripts, and a verify command that checks the output by execution.">
+<title>Fission — binary analysis toolkit for agents and scripts</title>
+<meta name="description" content="Fission analyzes ELF, PE and Mach-O binaries: disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator, fuzzing and verify. A Rust CLI with a stable JSON contract and an MCP server for AI agents and scripts.">
 <meta name="naver-site-verification" content="0be375271673b3ec81a424f529ad2a47e60ff263">
-<meta property="og:title" content="Fission — a decompiler CLI for agents">
-<meta property="og:description" content="ELF, PE and Mach-O to C. JSON contract, typed exit codes, and emulator-checked output. Rust, Apache-2.0.">
+<meta property="og:title" content="Fission — binary analysis toolkit for agents and scripts">
+<meta property="og:description" content="Disassemble, decompile, emulate, fuzz and verify ELF, PE and Mach-O. Stable JSON contract, MCP server. Rust, Apache-2.0.">
 <meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
 <meta property="og:url" content="https://fission-systems.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Decompiler CLI for AI agents and scripts: ELF, PE and Mach-O binaries to C, with a versioned JSON contract, an MCP server, and a verify command that checks the output by execution.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Binary analysis toolkit for AI agents and scripts: disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator, fuzzing and verify for ELF, PE and Mach-O, with a versioned JSON contract and an MCP server.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
 <link rel="canonical" href="https://fission-systems.dev/">
 <link rel="alternate" hreflang="en" href="https://fission-systems.dev/">
 <link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/">
@@ -100,8 +100,8 @@ footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);colo
   <div class="rule"></div>
 
   <div class="hero">
-    <h1>A decompiler CLI built for agents and scripts.</h1>
-    <p class="lede">Fission turns ELF, PE and Mach-O binaries into C. Every command speaks a versioned JSON contract, and <code>verify</code> checks the output by running it next to the original machine code.</p>
+    <h1>Binary analysis built for agents and scripts.</h1>
+    <p class="lede">Fission loads ELF, PE and Mach-O binaries and gives you disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator and a fuzzer. Every command speaks a versioned JSON contract, and <code>verify</code> checks decompiled C by running it next to the original machine code.</p>
     <div class="install">
       <span class="p">$</span><code id="cmd">brew install fission-systems/tap/fission-cli</code>
       <button class="copy" type="button" data-copy="cmd">Copy</button>
@@ -160,8 +160,8 @@ fission_cli schema --error-codes</pre>
     <h2>What it reads</h2>
     <table>
       <tr><td>Formats</td><td>ELF, PE, Mach-O, and raw images such as firmware or shellcode with <code>--language</code> and <code>--base</code>.</td></tr>
-      <tr><td>Tested</td><td>ELF x86-64, x86-32 and ARM32; PE x64 and x86. AArch64 is in the FreshBench corpus. Other architectures that Sleigh describes are best-effort.</td></tr>
-      <tr><td>Also in the CLI</td><td>Disassembly, cross-references, call graphs, patching, scripting, an emulator sandbox and a debugger.</td></tr>
+      <tr><td>Promised in 1.0</td><td>ELF x86-64, x86-32 and ARM32/Thumb; PE x64 and x86. AArch64 is in the FreshBench corpus. Other architectures that Sleigh describes are best effort.</td></tr>
+      <tr><td>What it does</td><td>Disassembly, cross-references, call graphs, function identification, type recovery, decompilation to C, an emulator sandbox, coverage-guided fuzzing, <code>verify</code>, patching, scripting and a Windows debugger. The MCP server exposes 27 tools.</td></tr>
       <tr><td>Runs on</td><td>Linux x86-64 and arm64, macOS Apple silicon and Intel, Windows x64, Android arm64 (Termux).</td></tr>
       <tr><td>License</td><td>Apache-2.0. Every release asset has a SHA-256 and signed build provenance.</td></tr>
     </table>
@@ -171,7 +171,7 @@ fission_cli schema --error-codes</pre>
     <div class="two">
       <div>
         <h2>How it is measured</h2>
-        <p>Output quality is measured on <a href="https://bench.fission-systems.dev/">FreshBench</a>, a corpus of C projects that no decompiler was tuned on. Correctness is measured separately, by execution, never by similarity to another decompiler.</p>
+        <p>Decompiler output quality is measured on <a href="https://bench.fission-systems.dev/">FreshBench</a>, a corpus of C projects that no decompiler was tuned on. Correctness is measured separately, by execution, never by similarity to another decompiler.</p>
       </div>
       <div>
         <h2>Help wanted</h2>
