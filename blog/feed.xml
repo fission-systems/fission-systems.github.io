@@ -40,6 +40,14 @@
     <summary>Fission's output depended on the CPU it ran on: hashbrown iterates differently on x86-64 and aarch64. How we found it, the fix, and what we checked after.</summary>
   </entry>
   <entry>
+    <title>What Fission 1.0 promises, and what it doesn't</title>
+    <link href="https://fission-systems.dev/blog/fission-1-0.html"/>
+    <id>https://fission-systems.dev/blog/fission-1-0.html</id>
+    <published>2026-12-08T00:00:00Z</published>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>Fission 1.0 makes the command line a contract: typed JSON schemas, exit codes and error codes that only a 2.0 can break. It does not promise correct pseudocode, and the known misses ship with the release.</summary>
+  </entry>
+  <entry>
     <title>Our SAT solver passed every test and still gave wrong answers</title>
     <link href="https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html"/>
     <id>https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html</id>

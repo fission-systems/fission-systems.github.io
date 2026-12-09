@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fission — 为智能体打造的反编译器 CLI</title>
-<meta name="description" content="Fission 将 ELF、PE 和 Mach-O 二进制反编译为 C。它是一个 Rust CLI,为 AI 智能体和脚本提供带版本的 JSON 契约,verify 命令通过执行来检验输出。">
+<title>Fission — 为智能体和脚本打造的二进制分析工具包</title>
+<meta name="description" content="Fission 分析 ELF、PE 和 Mach-O 二进制:反汇编、交叉引用、调用图、类型恢复、C 反编译器、模拟器、模糊测试和 verify。它是一个 Rust CLI,为 AI 智能体和脚本提供稳定的 JSON 契约和 MCP 服务器。">
 <meta name="naver-site-verification" content="0be375271673b3ec81a424f529ad2a47e60ff263">
-<meta property="og:title" content="Fission — 为智能体打造的反编译器 CLI">
-<meta property="og:description" content="ELF、PE、Mach-O 转为 C。JSON 契约、带类型的退出码、经模拟器检验的输出。Rust,Apache-2.0。">
+<meta property="og:title" content="Fission — 为智能体和脚本打造的二进制分析工具包">
+<meta property="og:description" content="对 ELF、PE、Mach-O 进行反汇编、反编译、模拟执行、模糊测试和验证。稳定的 JSON 契约,MCP 服务器。Rust,Apache-2.0。">
 <meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
 <meta property="og:url" content="https://fission-systems.dev/zh-CN/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Decompiler CLI for AI agents and scripts: ELF, PE and Mach-O binaries to C, with a versioned JSON contract, an MCP server, and a verify command that checks the output by execution.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Binary analysis toolkit for AI agents and scripts: disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator, fuzzing and verify for ELF, PE and Mach-O, with a versioned JSON contract and an MCP server.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
 <link rel="canonical" href="https://fission-systems.dev/zh-CN/">
 <link rel="alternate" hreflang="en" href="https://fission-systems.dev/">
 <link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/">
@@ -100,8 +100,8 @@ footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);colo
   <div class="rule"></div>
 
   <div class="hero">
-    <h1>为智能体和脚本打造的反编译器 CLI。</h1>
-    <p class="lede">Fission 将 ELF、PE 和 Mach-O 二进制转换为 C。每条命令都以带版本的 JSON 契约应答,<code>verify</code> 会把输出与原始机器码并排运行来检验。</p>
+    <h1>为智能体和脚本打造的二进制分析。</h1>
+    <p class="lede">Fission 读取 ELF、PE 和 Mach-O 二进制,提供反汇编、交叉引用、调用图、类型恢复、C 反编译器、模拟器和模糊测试器。每条命令都以带版本的 JSON 契约应答,<code>verify</code> 会把反编译出的 C 与原始机器码并排运行来检验。</p>
     <div class="install">
       <span class="p">$</span><code id="cmd">brew install fission-systems/tap/fission-cli</code>
       <button class="copy" type="button" data-copy="cmd" data-done="已复制">复制</button>
@@ -160,8 +160,8 @@ fission_cli schema --error-codes</pre>
     <h2>能读取什么</h2>
     <table>
       <tr><td>格式</td><td>ELF、PE、Mach-O,以及配合 <code>--language</code> 和 <code>--base</code> 的固件、shellcode 等原始镜像。</td></tr>
-      <tr><td>已测试</td><td>ELF x86-64、x86-32 和 ARM32;PE x64 和 x86。AArch64 在 FreshBench 语料中。Sleigh 描述的其他架构为尽力支持。</td></tr>
-      <tr><td>CLI 的其他功能</td><td>反汇编、交叉引用、调用图、补丁、脚本、模拟器沙箱和调试器。</td></tr>
+      <tr><td>1.0 承诺</td><td>ELF x86-64、x86-32 和 ARM32/Thumb;PE x64 和 x86。AArch64 在 FreshBench 语料中。Sleigh 描述的其他架构为尽力支持。</td></tr>
+      <tr><td>功能</td><td>反汇编、交叉引用、调用图、函数识别、类型恢复、反编译为 C、模拟器沙箱、覆盖率引导的模糊测试、<code>verify</code>、补丁、脚本和 Windows 调试器。MCP 服务器提供 27 个工具。</td></tr>
       <tr><td>运行平台</td><td>Linux x86-64 和 arm64、macOS Apple silicon 和 Intel、Windows x64、Android arm64(Termux)。</td></tr>
       <tr><td>许可证</td><td>Apache-2.0。每个发布文件都附有 SHA-256 和签名的构建来源证明。</td></tr>
     </table>
@@ -171,7 +171,7 @@ fission_cli schema --error-codes</pre>
     <div class="two">
       <div>
         <h2>如何评测</h2>
-        <p>输出质量在 <a href="https://bench.fission-systems.dev/">FreshBench</a> 上评测,这是一个没有任何反编译器针对其调优过的 C 项目语料。正确性另行通过执行来衡量,从不以与其他反编译器的相似度来判断。</p>
+        <p>反编译器输出质量在 <a href="https://bench.fission-systems.dev/">FreshBench</a> 上评测,这是一个没有任何反编译器针对其调优过的 C 项目语料。正确性另行通过执行来衡量,从不以与其他反编译器的相似度来判断。</p>
       </div>
       <div>
         <h2>欢迎参与</h2>

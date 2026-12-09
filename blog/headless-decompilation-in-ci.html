@@ -92,7 +92,7 @@ footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);colo
   "warnings": []
 }</pre>
 
-<p>A script checks <code>ok</code>, reads <code>data</code>, and logs <code>warnings</code>. <code>fission_cli schema</code> prints the envelope's JSON Schema, and <code>fission_cli schema --list</code> lists every command. (In 0.8.0, <code>tool.commit</code> is always <code>null</code>. That was a bug, and from the next release it carries the release commit.)</p>
+<p>A script checks <code>ok</code>, reads <code>data</code>, and logs <code>warnings</code>. <code>fission_cli schema</code> prints the envelope's JSON Schema, and <code>fission_cli schema --list</code> lists every command. (In 0.8.0, <code>tool.commit</code> is always <code>null</code>. That was a bug; from 1.0.0 it carries the release commit.)</p>
 
 <h2>2. Errors are data, with typed exit codes</h2>
 
@@ -184,20 +184,19 @@ case "$cat" in
   *)            echo "::warning::$addr $cat" ;;        # inconclusive, unsupported, ...
 esac</pre>
 
-<p>Do not treat "not diverged" as "correct". From the release after 0.8.0, an agreement that could not check every planned run is reported as <code>inconclusive</code>, not <code>equivalent</code>. The run above, 245 of 256, will read <code>inconclusive</code> there. An <code>equivalent</code> means agreement on the inputs <code>verify</code> drew, not a proof for all inputs. The counts are in the JSON, so log them.</p>
+<p>Do not treat "not diverged" as "correct". From 1.0.0, an agreement that could not check every planned run is reported as <code>inconclusive</code>, not <code>equivalent</code>. The run above, 245 of 256, reads <code>inconclusive</code> there. An <code>equivalent</code> means agreement on the inputs <code>verify</code> drew, not a proof for all inputs. The counts are in the JSON, so log them.</p>
 
 <h2>5. In GitHub Actions</h2>
 
-<pre>- name: Install Fission
-  run: |
-    curl -fsSL https://raw.githubusercontent.com/fission-systems/Fission/main/install.sh | sh
-    echo "$HOME/.local/bin" &gt;&gt; "$GITHUB_PATH"
+<pre>- uses: fission-systems/setup-fission@v1
+  with:
+    version: v1.0.0   # or latest
 - name: Decompile
   run: ./decompile-all.sh build/app decompiled
 - uses: actions/upload-artifact@v4
   with: { name: decompiled, path: decompiled }</pre>
 
-<p>The install script puts <code>fission_cli</code> under <code>~/.local</code> and checks its SHA-256. Homebrew, deb/rpm, Nix and Cargo work too. Pin a version for reproducible jobs. The <a href="https://github.com/fission-systems/Fission/releases/latest">release page</a> lists the archives and their checksums.</p>
+<p><a href="https://github.com/marketplace/actions/setup-fission-decompiler">setup-fission</a> downloads the release for the runner (Linux x64 and ARM64, macOS, Windows), checks its SHA-256 and puts <code>fission_cli</code> on <code>PATH</code>. Outside Actions, the install script, Homebrew, deb/rpm, Nix and Cargo work too. Pin a version for reproducible jobs. The <a href="https://github.com/fission-systems/Fission/releases/latest">release page</a> lists the archives and their checksums.</p>
 
 <h2>Where to go next</h2>
 
