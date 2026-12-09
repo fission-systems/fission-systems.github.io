@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Fission 1.0 promises, and what it doesn't — Fission</title>
+<meta name="description" content="Fission 1.0 makes the command line a contract: typed JSON schemas, exit codes and error codes that only a 2.0 can break. It does not promise correct pseudocode, and the known misses ship with the release.">
+<meta property="og:title" content="What Fission 1.0 promises, and what it doesn't">
+<meta property="og:description" content="Fission 1.0 makes the command line a contract: typed JSON schemas, exit codes and error codes that only a 2.0 can break. It does not promise correct pseudocode, and the known misses ship with the release.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/fission-1-0.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/fission-1-0.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-08">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "What Fission 1.0 promises, and what it doesn't", "description": "Fission 1.0 makes the command line a contract: typed JSON schemas, exit codes and error codes that only a 2.0 can break. It does not promise correct pseudocode, and the known misses ship with the release.", "datePublished": "2026-12-08", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/fission-1-0.html", "mainEntityOfPage": "https://fission-systems.dev/blog/fission-1-0.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+
+<article>
+<h1>What Fission 1.0 promises, and what it doesn't</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>Fission 1.0.0 is out. Fission is a binary analysis toolkit for agents and scripts: it loads ELF, PE and Mach-O files, lifts their machine code from SLEIGH processor specs it compiles itself, and gives you disassembly, cross-references, call graphs, type recovery, a decompiler to C, a p-code emulator and <code>verify</code>, all from one command line and an MCP server.</p>
+
+<p>A 1.0 is a promise, so this post is about exactly what is promised. The short version: the interface is stable, the pseudocode is not guaranteed to be correct, and we publish the cases where we know it is not.</p>
+
+<h2>The promise: the command line is a contract</h2>
+
+<p>Fission has no GUI. Its users are scripts, CI jobs and agents, and what they need from a 1.0 is that the program they call keeps answering the same way. So the promise covers what a program reads, not what a person reads:</p>
+
+<ul>
+<li>the <code>--contract v1</code> JSON envelope (<code>ok</code>, <code>data</code>, <code>error</code>, <code>warnings</code>, <code>tool</code>);</li>
+<li>the exit codes and the error codes;</li>
+<li>a typed JSON Schema for the <code>data</code> of every contract command (<a href="https://github.com/fission-systems/Fission/pull/1893">#1893</a>);</li>
+<li>subcommands, flags and argument syntax.</li>
+</ul>
+
+<p>Here is a failure, as 1.0 reports it. The path does not exist, so the process exits with code 3 and the envelope says why:</p>
+
+<pre>$ fission_cli --contract v1 info nope.bin --json; echo "exit=$?"
+{"command":"info","contract":"fission-cli/1","elapsed_ms":7,
+ "error":{"code":"input_not_found","context":{"child_exit":1},
+  "hint":"Check the path; relative paths resolve against the current directory.",
+  "kind":"input","message":"binary path does not exist: nope.bin","retryable":false},
+ "ok":false,
+ "tool":{"commit":"cdd2764e4f99ec715188f23d609c14123b935066","name":"fission_cli","version":"1.0.0"},
+ "warnings":[]}
+exit=3</pre>
+
+<p>A script can branch on <code>error.code</code> and the exit code without parsing a message. <code>tool.commit</code> now names the exact release commit (in 0.8.0 it was always <code>null</code>, which was a bug). <code>fission_cli schema --list</code> lists the 33 contract commands, and all 33 have a typed <code>data</code> schema; <code>fission_cli schema &lt;command&gt;</code> prints one.</p>
+
+<h3>What "stable" means in practice</h3>
+
+<p>The rules are in <a href="https://github.com/fission-systems/Fission/blob/main/docs/VERSIONING.md">VERSIONING.md</a>. In short:</p>
+
+<ol>
+<li><strong>Only a major release removes or changes something.</strong> A flag, subcommand, JSON field, exit code or error code is removed, renamed, or changed in type or meaning only in 2.0. A minor or patch release never does it.</li>
+<li><strong>Deprecate first, for at least two minor releases and six months</strong>, whichever is longer.</li>
+<li><strong>A deprecated item keeps working.</strong> A deprecated flag prints one warning line on stderr, never on stdout, so the envelope and the exit code are exactly what they would be without it.</li>
+<li><strong>Minor releases may add.</strong> New commands, new optional flags and new JSON fields can appear in any minor release, so a client must ignore keys it does not know.</li>
+</ol>
+
+<p>The human-readable output is not covered. It is for people, and it will keep changing.</p>
+
+<h3>What we removed so we could promise the rest</h3>
+
+<p>Before 1.0 there was no deprecation period, and we used that to delete what we did not want to carry for years: the old flat syntax (<code>fission_cli app.exe --info</code>) and a set of flags that <code>decomp</code> and <code>inventory</code> accepted and then silently ignored (<a href="https://github.com/fission-systems/Fission/pull/1891">#1891</a>). A flag that is accepted and ignored is worse than an error, because the caller believes it did something. In 1.0 each of them is a usage error, exit code 2:</p>
+
+<pre>$ fission_cli --contract v1 decomp app --all --engine mlil-preview --json
+{"command":"decomp","contract":"fission-cli/1",
+ "error":{"code":"usage_error","kind":"usage",
+  "message":"error: unexpected argument '--engine' found ...", ...},
+ "ok":false, ...}
+exit=2</pre>
+
+<p>The migration table is in <a href="https://github.com/fission-systems/Fission/blob/main/docs/CLI.md#removed-before-10">CLI.md, "Removed before 1.0"</a>.</p>
+
+<h3>Which binaries are promised</h3>
+
+<p>Promised: ELF x86-64, x86-32 and ARM32/Thumb, and PE x64 and x86. Everything else Fission loads (Mach-O, AArch64, MIPS, PowerPC, RISC-V, PE ARM64, and the processors we imported from Unlace) is best effort: documented and usable, but not part of the promise.</p>
+
+<p>One caveat inside the promised set: <code>verify</code>'s ground-truth tier does not run on 32-bit ELF yet, because the emulator refuses ELF32 (<a href="https://github.com/fission-systems/Fission/issues/1978">#1978</a>). Decompiling x86-32 and ARM32 ELF is promised; checking that output with <code>verify</code> there is not available yet.</p>
+
+<h2>What 1.0 does not promise: correct pseudocode</h2>
+
+<p>Decompilation has no single right answer. Many C programs compile to the same machine code, and names, types and loop shapes are gone, so there is no one original to recover. But there are wrong answers: C that returns a different value, calls a function with different arguments, or writes different memory than the machine code does. Those are bugs whichever way you read them.</p>
+
+<p><code>fission_cli verify</code> looks for them. It runs the function's machine code in Fission's emulator and interprets the tree the C is printed from, from the same generated inputs, and compares the return value, every call with its arguments in order, and every byte stored outside the stack frame. We wrote about how it works in <a href="checking-a-decompiler-by-running-it.html">Checking a decompiler by running it</a>, and about how we test the checker itself in <a href="testing-the-checker.html">Testing the checker</a>.</p>
+
+<p>It reports what it actually checked. This is 1.0 on <code>check_key</code> in the repository's <a href="https://github.com/fission-systems/Fission/tree/main/docs/assets/demo">demo program</a>:</p>
+
+<pre>$ fission_cli --contract v1 verify crackme --addr 0x1001560 --tier ground-truth --json
+  "category": "inconclusive",
+  "checked": 252,
+  "denominators": { "planned_runs": 256, "agreed_runs": 252, "diverged_runs": 0,
+                    "unknown_runs": 2, "skipped_emulator_errors": 2, ... }</pre>
+
+<p>All 252 runs it could compare agreed, and none diverged. But 4 of the 256 planned runs could not be compared, so the verdict is <em>inconclusive</em>, not <em>equivalent</em> (<a href="https://github.com/fission-systems/Fission/pull/1916">#1916</a>). An <em>equivalent</em> means agreement on the inputs <code>verify</code> drew; it is not a proof for all inputs.</p>
+
+<h3>The known misses ship with the release</h3>
+
+<p>A 1.0 with a list of open bugs may look odd. We think hiding the list would be worse. The release notes list every open issue confirmed as a semantic defect at release time, <a href="https://github.com/fission-systems/Fission/releases/tag/v1.0.0#known-limitations">27 of them</a>, for example:</p>
+
+<ul>
+<li>a gcc <code>-O2</code> counted loop in an unroll-by-2 shape is dropped, and the function falls off the end (<a href="https://github.com/fission-systems/Fission/issues/1972">#1972</a>);</li>
+<li><code>sete al</code> read whole after a later <code>cmp</code> is rebuilt from the later flag (<a href="https://github.com/fission-systems/Fission/issues/1969">#1969</a>);</li>
+<li>a register's default value before <code>cmp</code>/<code>cmovCC</code> is dropped, so clang's clamp/min/max reads an uninitialized variable (<a href="https://github.com/fission-systems/Fission/issues/1968">#1968</a>).</li>
+</ul>
+
+<p>Fixes ship in patch releases. In CI, <code>verify</code> runs over every function of a set of checked-in fixtures, and a new divergence fails the build. The known divergences in that gate went from 28 at 0.8.0 to 12 at 1.0.0. Some of that drop came from fixing <code>verify</code> itself, where it had reported a difference that was not there; a checker has bugs too.</p>
+
+<p>We also did not measure readability for this release. No full <a href="https://github.com/fission-systems/freshbench">FreshBench</a> sweep was run on 1.0.0, so these notes make no similarity claims. FreshBench measures how close the output is to the source, not whether it is correct; we use it after <code>verify</code>, not instead of it.</p>
+
+<h2>Also in 1.0</h2>
+
+<ul>
+<li><code>fission_cli mcp</code> serves 27 tools instead of 5 (<a href="https://github.com/fission-systems/Fission/pull/2113">#2113</a>). Each returns the same <code>--contract v1</code> envelope as the CLI. Tools that run code (call, sandbox, fuzz) run it only inside Fission's emulator.</li>
+<li>Coverage-guided <code>fuzz</code> (<a href="https://github.com/fission-systems/Fission/pull/1828">#1828</a>) and live debugging of Windows x64 and x86 processes (<a href="https://github.com/fission-systems/Fission/pull/1897">#1897</a>) are in the default build.</li>
+<li>The emulator computes guest floating point in software, never on the host FPU (<a href="https://github.com/fission-systems/Fission/pull/1977">#1977</a>).</li>
+<li>Input binaries are read, not memory-mapped, and 26 of the 34 workspace crates forbid <code>unsafe</code> (<a href="https://github.com/fission-systems/Fission/pull/1992">#1992</a>).</li>
+</ul>
+
+<h2>Install</h2>
+
+<pre># Homebrew (macOS, Linux)
+brew install fission-systems/tap/fission-cli
+
+# Install script (macOS, Linux): installs into ~/.local and checks the SHA-256
+curl -fsSL https://raw.githubusercontent.com/fission-systems/Fission/main/install.sh | sh
+
+# GitHub Actions
+- uses: fission-systems/setup-fission@v1</pre>
+
+<p>Debian, Ubuntu, Fedora, openSUSE and Arch packages, Cargo, and archives for six targets are listed in the <a href="https://github.com/fission-systems/Fission/releases/tag/v1.0.0">release notes</a>. To try it without installing anything, <a href="https://studio.fission-systems.dev">Fission Studio</a> runs the same engine in the browser.</p>
+
+<h2>Break it</h2>
+
+<p>If you find C that computes something the machine code does not, that is exactly the report we want. <a href="https://github.com/fission-systems/Fission/blob/main/docs/BREAK_FISSION.md">Break Fission</a> says how to send it, and <code>verify</code> output in the report saves us a day. A contract break (a field that changed type, an exit code that moved) is a bug against the 1.0 promise, and we treat it as one.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
