@@ -26,15 +26,19 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/fission-1-0.html</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/headless-decompilation-in-ci.html</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html</loc>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/removing-the-jit.html</loc>
@@ -62,7 +66,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>
@@ -71,7 +75,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/ja/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>
@@ -80,7 +84,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/ko/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>
@@ -89,7 +93,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/zh-CN/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>

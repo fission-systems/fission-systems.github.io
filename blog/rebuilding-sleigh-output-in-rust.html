@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebuilding Ghidra&#x27;s SLEIGH output byte for byte, in Rust — Fission</title>
+<meta name="description" content="How Fission dropped its checked-in .sla files: a Rust port of Ghidra&#x27;s SLEIGH compiler, taken from kuna, that has to reproduce Java&#x27;s output exactly, down to the last bit of a logarithm.">
+<meta property="og:title" content="Rebuilding Ghidra&#x27;s SLEIGH output byte for byte, in Rust">
+<meta property="og:description" content="How Fission dropped its checked-in .sla files: a Rust port of Ghidra&#x27;s SLEIGH compiler, taken from kuna, that has to reproduce Java&#x27;s output exactly, down to the last bit of a logarithm.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-09">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Rebuilding Ghidra's SLEIGH output byte for byte, in Rust", "description": "How Fission dropped its checked-in .sla files: a Rust port of Ghidra's SLEIGH compiler, taken from kuna, that has to reproduce Java's output exactly, down to the last bit of a logarithm.", "datePublished": "2026-12-09", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html", "mainEntityOfPage": "https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+<article>
+<h1>Rebuilding Ghidra's SLEIGH output byte for byte, in Rust</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>Fission lifts machine code to p-code with SLEIGH, the processor description language Ghidra introduced. A SLEIGH spec (<code>.slaspec</code> plus its <code>.sinc</code> includes) is compiled into a <code>.sla</code> image, and the lifter reads that image. Until December, Fission's repository carried 137 <code>.sla</code> files built by Ghidra 12.2's Java compiler. They were binary blobs, and changing one spec meant installing Ghidra to rebuild it.</p>
+
+<p>They are gone now. Fission compiles each spec from source the first time it is needed, and refuses the result unless it matches what Ghidra's compiler produced. This post is about how that compiler was made, and about the two places where matching meant doing something other than the obvious thing.</p>
+
+<h2>We did not write it from scratch</h2>
+
+<p><code>fission-slacomp</code> is a port of Ghidra's C++ SLEIGH compiler (<code>slgh_compile</code>, <code>slghparse</code>, <code>slghscan</code>). We did not write that port. We took it from <a href="https://github.com/Noelo-Lab/kuna">kuna</a> (Apache-2.0), whose <code>kuna-slacomp</code> crate is that port, together with the parts of kuna it compiles against (<a href="https://github.com/fission-systems/Fission/pull/1675">#1675</a>). The <a href="https://github.com/fission-systems/Fission/blob/main/crates/fission-slacomp/README.md">crate's README</a> maps every file to its kuna source, and the first line of each ported file names it.</p>
+
+<p>What we changed:</p>
+<ul>
+<li><strong>Pruning.</strong> The closure we imported was about 62,000 lines. We removed everything the compiler cannot reach, mostly by deleting what rustc's <code>dead_code</code> lint reported, round after round, and by hand for code that is live only through enum variants the compiler never constructs. About 29,700 lines were left.</li>
+<li><strong>No runtime dependencies.</strong> A hand-written <code>Error</code> impl replaced <code>thiserror</code>.</li>
+<li><strong>Determinism.</strong> The one <code>HashSet</code> became a <code>BTreeSet</code>.</li>
+<li><strong>Two deliberate differences from the C++ compiler</strong>, below.</li>
+</ul>
+
+<h2>The bar: the same bytes</h2>
+
+<p>"Compiles the specs" is easy to claim and hard to check. A <code>.sla</code> image is a compressed stream of elements: symbol tables, decision trees and p-code templates. Two compilers can produce images that lift most instructions the same way and still differ in a decision tree that matters for a few encodings. So the bar was identity: every checked-in <code>.sla</code>, byte for byte.</p>
+
+<p>Run unchanged on all 137 specs, kuna's port matched 135 at the stream level. The two misses were <code>ARM8_le</code> and <code>ARM8m_le</code>.</p>
+
+<h2>Difference 1: the logarithm that was too accurate</h2>
+
+<p>The compiler builds a decision tree over instruction bits, and at each node it ranks candidate bit fields by entropy. In those two ARM specs, one node has an exact tie: two fields whose entropies are sums of the same terms, <code>{5, 7, 1}/13</code>, added in a different order. Which field wins depends on the last bit of <code>ln</code>.</p>
+
+<p>Here is that last bit, for <code>ln(5/13)</code>, from Java and from the C library on macOS:</p>
+
+<pre>Java 17  Math.log(5.0/13.0)        -0x1.e938cbceb16dcp-1
+Java 17  StrictMath.log(5.0/13.0)  -0x1.e938cbceb16dcp-1
+macOS    log(5.0/13.0)             -0x1.e938cbceb16ddp-1
+
+exact    -0.95551144502743630594157687708130548...</pre>
+
+<p>They differ by one unit in the last place. The macOS answer is the closer one: its error is about 4.0e-17, Java's about 7.1e-17. The port computed entropy with Rust's <code>f64::ln</code>, which calls the platform's <code>log</code>. On a Mac it got the more accurate answer and broke the tie the other way.</p>
+
+<p>Java's <code>StrictMath.log</code> is specified to return fdlibm's result, and the checked-in files were built by Java. So <code>fission-slacomp</code> now carries a transcription of fdlibm 5.3's <code>e_log.c</code>, computed in plain IEEE double arithmetic, and uses it instead of the host's. Before adopting it, we compared it with JDK 21's <code>Math.log</code> and <code>StrictMath.log</code> on 1,320,601 inputs (every <code>c/t</code> for <code>t ≤ 1200</code>, plus 600,000 random doubles). There were no mismatches. The host libm on macOS differed on 74,054 of the same inputs.</p>
+
+<p>The point is that to reproduce an output, you reproduce the arithmetic that made it, not the most accurate arithmetic available. A side effect is that the compiler's output no longer depends on which operating system runs it.</p>
+
+<h2>Difference 2: zlib's own deflate</h2>
+
+<p>With the streams identical, the files still differed in all 137 cases. A <code>.sla</code> image is the stream deflated, and every checked-in image turned out to be exactly zlib's level 6. The Rust ecosystem's usual deflate backend, miniz_oxide (via <code>flate2</code>), is a correct deflate, but it chooses different matches and block boundaries, so it emits different bytes for the same input. <code>src/base/deflate.rs</code> is a transcription of zlib 1.3.1's level-6 <code>deflate_slow</code> and <code>trees.c</code>. With it, all 137 files came out identical.</p>
+
+<p>Today the pinned digests cover the inflated stream, not the compressed bytes, so the deflate transcription is no longer load-bearing for the check. It was what let us show identity at the file level before deleting the files.</p>
+
+<h2>How it runs now</h2>
+
+<p><code>crates/fission-sleigh/specs/compiled.sha256</code> pins the SHA-256 of every entry's element stream, recorded from the <code>.sla</code> files Ghidra's Java compiler built. The spec sources are packed into <code>fission_cli</code>, about 1.2 MB as a zstd archive. On first use, the CLI compiles the spec, checks the stream against the digest compiled into the binary, refuses to lift on a mismatch, and caches the image. In the measurements for #1675, a release build compiled the x86-64 spec in 0.27 s and all 137 in 10.1 s, one after another.</p>
+
+<p>A spec change follows a fixed procedure (<a href="https://github.com/fission-systems/Fission/blob/main/crates/fission-sleigh/specs/README.md">specs README</a>):</p>
+<ol>
+<li>The parent commit reproduces the current digest, which shows the compiler did not move.</li>
+<li>After the edit, the test fails on exactly the entries the edit should change, and only those digests are updated.</li>
+<li>A row in the log records the date, the entries, the reason and the PR.</li>
+</ol>
+<p>An entry that changes when it should not is treated as a finding, not as a digest to copy. The log already has rows such as MXCSR rounding for x86 VEX <code>VCVT*</code> conversions (<a href="https://github.com/fission-systems/Fission/pull/1631">#1631</a>) and saturating float-to-integer conversions for ARM32 and PowerPC (<a href="https://github.com/fission-systems/Fission/pull/1996">#1996</a>).</p>
+
+<h2>Two compilers agreeing is not the same as correct</h2>
+
+<p>When Fission imported processor specs from <a href="https://github.com/coleleavitt/unlace">Unlace</a>, Fission's compiler built 254 of 297 candidate entries. Unlace's own SLEIGH compiler built the same 254, and all 254 uncompressed streams matched byte for byte. The 43 entries Fission could not compile were left out.</p>
+
+<p>That agreement says the compile is reproducible. It says nothing about whether an instruction's p-code does what the hardware does. Upstream specs have bugs: Ghidra 12.2's AArch64 spec lifts all seven <code>FRINT</code> rounding modes to <code>trunc</code>, a float-to-integer conversion, although <code>FRINT</code> produces a float. Fission patches such cases locally, with manual or native-execution evidence for each one. So each imported entry stays compile-only until an execution oracle runs its language. Twenty-two are promoted so far. The rest ship in the binary but cannot be selected to run.</p>
+
+<p>The same distinction runs through all of Fission: a check is evidence for what it compared and nothing else. A matching digest means the same compiler output. An equivalent <code>verify</code> run means the same results on the inputs it drew. Neither one makes a spec correct.</p>
+
+<h2>Try it</h2>
+
+<pre># from a spec's directory: compile one spec to a .sla image
+cargo run --release -p fission-slacomp -- x86-64.slaspec /tmp/x86-64.sla
+
+# compile every spec and check each stream against compiled.sha256
+cargo nextest run -p fission-slacomp</pre>
+
+<p>Thanks to the kuna authors for the port this started from. Fixes worth taking from kuna's compiler can be re-synced with the steps in the crate's README.</p>
+</article>
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
