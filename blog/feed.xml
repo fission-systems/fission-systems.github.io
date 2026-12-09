@@ -24,6 +24,14 @@
     <summary>We broke decompiled C on purpose to see how often Fission's verify notices: a 67.5% kill rate, what the survivors were, and why 57 verdicts became inconclusive.</summary>
   </entry>
   <entry>
+    <title>Rebuilding Ghidra&amp;#x27;s SLEIGH output byte for byte, in Rust</title>
+    <link href="https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html"/>
+    <id>https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html</id>
+    <published>2026-12-09T00:00:00Z</published>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary>How Fission dropped its checked-in .sla files: a Rust port of Ghidra&amp;#x27;s SLEIGH compiler, taken from kuna, that has to reproduce Java&amp;#x27;s output exactly, down to the last bit of a logarithm.</summary>
+  </entry>
+  <entry>
     <title>Same binary, same commit, two CPUs: 4 KB of C or 17 MB</title>
     <link href="https://fission-systems.dev/blog/same-binary-two-cpus.html"/>
     <id>https://fission-systems.dev/blog/same-binary-two-cpus.html</id>
