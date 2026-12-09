@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fission — 에이전트를 위한 디컴파일러 CLI</title>
-<meta name="description" content="Fission은 ELF, PE, Mach-O 바이너리를 C로 디컴파일합니다. AI 에이전트와 스크립트를 위한 버전 관리 JSON 계약을 갖춘 Rust CLI이며, verify 명령이 출력을 실행해 확인합니다.">
+<title>Fission — 에이전트와 스크립트를 위한 바이너리 분석 툴킷</title>
+<meta name="description" content="Fission은 ELF, PE, Mach-O 바이너리를 분석합니다. 디스어셈블리, 상호 참조, 호출 그래프, 타입 복원, C 디컴파일러, 에뮬레이터, 퍼징, verify를 제공합니다. AI 에이전트와 스크립트를 위한 안정된 JSON 계약과 MCP 서버를 갖춘 Rust CLI입니다.">
 <meta name="naver-site-verification" content="0be375271673b3ec81a424f529ad2a47e60ff263">
-<meta property="og:title" content="Fission — 에이전트를 위한 디컴파일러 CLI">
-<meta property="og:description" content="ELF, PE, Mach-O를 C로. JSON 계약, 타입이 있는 종료 코드, 에뮬레이터로 확인하는 출력. Rust, Apache-2.0.">
+<meta property="og:title" content="Fission — 에이전트와 스크립트를 위한 바이너리 분석 툴킷">
+<meta property="og:description" content="ELF, PE, Mach-O를 디스어셈블, 디컴파일, 에뮬레이션, 퍼징, 검증. 안정된 JSON 계약, MCP 서버. Rust, Apache-2.0.">
 <meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
 <meta property="og:url" content="https://fission-systems.dev/ko/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Decompiler CLI for AI agents and scripts: ELF, PE and Mach-O binaries to C, with a versioned JSON contract, an MCP server, and a verify command that checks the output by execution.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "description": "Binary analysis toolkit for AI agents and scripts: disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator, fuzzing and verify for ELF, PE and Mach-O, with a versioned JSON contract and an MCP server.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "sameAs": ["https://github.com/fission-systems/Fission", "https://www.wikidata.org/wiki/Q142386278", "https://glama.ai/mcp/servers/fission-systems/Fission"]}</script>
 <link rel="canonical" href="https://fission-systems.dev/ko/">
 <link rel="alternate" hreflang="en" href="https://fission-systems.dev/">
 <link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/">
@@ -100,8 +100,8 @@ footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);colo
   <div class="rule"></div>
 
   <div class="hero">
-    <h1>에이전트와 스크립트를 위해 만든 디컴파일러 CLI.</h1>
-    <p class="lede">Fission은 ELF, PE, Mach-O 바이너리를 C로 바꿉니다. 모든 명령이 버전 관리되는 JSON 계약으로 답하고, <code>verify</code>는 출력을 원래 기계어와 나란히 실행해 확인합니다.</p>
+    <h1>에이전트와 스크립트를 위해 만든 바이너리 분석.</h1>
+    <p class="lede">Fission은 ELF, PE, Mach-O 바이너리를 읽어 디스어셈블리, 상호 참조, 호출 그래프, 타입 복원, C 디컴파일러, 에뮬레이터, 퍼저를 제공합니다. 모든 명령이 버전 관리되는 JSON 계약으로 답하고, <code>verify</code>는 디컴파일된 C를 원래 기계어와 나란히 실행해 확인합니다.</p>
     <div class="install">
       <span class="p">$</span><code id="cmd">brew install fission-systems/tap/fission-cli</code>
       <button class="copy" type="button" data-copy="cmd" data-done="복사됨">복사</button>
@@ -160,8 +160,8 @@ fission_cli schema --error-codes</pre>
     <h2>읽을 수 있는 것</h2>
     <table>
       <tr><td>형식</td><td>ELF, PE, Mach-O, 그리고 <code>--language</code>와 <code>--base</code>를 주면 펌웨어나 셸코드 같은 raw 이미지.</td></tr>
-      <tr><td>테스트됨</td><td>ELF x86-64, x86-32, ARM32; PE x64, x86. AArch64는 FreshBench 코퍼스에 포함됩니다. Sleigh가 기술하는 다른 아키텍처는 최선 노력 수준입니다.</td></tr>
-      <tr><td>CLI의 다른 기능</td><td>디스어셈블리, 상호 참조, 호출 그래프, 패치, 스크립팅, 에뮬레이터 샌드박스, 디버거.</td></tr>
+      <tr><td>1.0이 약속하는 것</td><td>ELF x86-64, x86-32, ARM32/Thumb; PE x64, x86. AArch64는 FreshBench 코퍼스에 포함됩니다. Sleigh가 기술하는 다른 아키텍처는 최선 노력 수준입니다.</td></tr>
+      <tr><td>하는 일</td><td>디스어셈블리, 상호 참조, 호출 그래프, 함수 식별, 타입 복원, C 디컴파일, 에뮬레이터 샌드박스, 커버리지 기반 퍼징, <code>verify</code>, 패치, 스크립팅, Windows 디버거. MCP 서버는 27개 도구를 제공합니다.</td></tr>
       <tr><td>실행 환경</td><td>Linux x86-64·arm64, macOS Apple silicon·Intel, Windows x64, Android arm64(Termux).</td></tr>
       <tr><td>라이선스</td><td>Apache-2.0. 모든 릴리스 파일에 SHA-256과 서명된 빌드 출처 증명이 있습니다.</td></tr>
     </table>
@@ -171,7 +171,7 @@ fission_cli schema --error-codes</pre>
     <div class="two">
       <div>
         <h2>어떻게 측정하는가</h2>
-        <p>출력 품질은 어떤 디컴파일러도 맞춰 튜닝된 적 없는 C 프로젝트 코퍼스인 <a href="https://bench.fission-systems.dev/">FreshBench</a>에서 측정합니다. 정확성은 따로, 실행으로 측정하며, 다른 디컴파일러와 얼마나 비슷한지로 판단하지 않습니다.</p>
+        <p>디컴파일러 출력 품질은 어떤 디컴파일러도 맞춰 튜닝된 적 없는 C 프로젝트 코퍼스인 <a href="https://bench.fission-systems.dev/">FreshBench</a>에서 측정합니다. 정확성은 따로, 실행으로 측정하며, 다른 디컴파일러와 얼마나 비슷한지로 판단하지 않습니다.</p>
       </div>
       <div>
         <h2>도움을 구합니다</h2>
