@@ -30,7 +30,11 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html</loc>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/removing-the-jit.html</loc>
