@@ -1,0 +1,167 @@
+name: Release info
+
+# Keep the landing pages' release block (version, date, release page with its
+# downloads, release notes) on the latest Fission release, in every language.
+#
+# tools/release/update_release.py edits only the block between the
+# fission-release markers and the schema.org softwareVersion; everything else
+# in the pages stays as written. Before committing, the links the block points
+# at must answer. A release that is not the latest final one changes nothing,
+# and the pages never move back to an older release.
+#
+# Fission's "Release downstream" workflow dispatches this when a release is
+# published; the weekly schedule is the recovery path. The pages are served
+# from this branch, so the commit is the deploy.
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+      && format('release {0}{1} [{2}]', inputs.tag || 'latest', inputs.dry_run && ' (dry-run)' || '', inputs.request_id)
+      || 'scheduled check' }}
+
+on:
+  schedule:
+    - cron: "41 6 * * 2"
+  # A pull request touching the pages or this tooling runs everything up to
+  # the commit: a dry run against the latest release.
+  pull_request:
+    paths:
+      - index.html
+      - "*/index.html"
+      - tools/**
+      - .github/workflows/release-info.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Fission release tag (empty for the latest release)
+        type: string
+        default: ""
+      sha:
+        description: The commit the release's release.json names (checked when set)
+        type: string
+        default: ""
+      dry_run:
+        description: Update and check, commit nothing
+        type: boolean
+        default: false
+      request_id:
+        description: Set by Fission's Release downstream workflow to find this run
+        type: string
+        default: ""
+      latest:
+        description: Set by Release downstream (informational; checked again here)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-info-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: ${{ github.event_name != 'pull_request' }}
+
+      - name: Resolve and check the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          WANT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          repo=fission-systems/Fission
+          latest="$(gh release view --repo "$repo" --json tagName --jq .tagName)"
+          tag="${TAG:-$latest}"
+          if [[ "$tag" != "$latest" ]]; then
+            echo "::notice title=Superseded::${tag} is not the latest release (${latest}); the pages follow the latest only."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh release view "$tag" --repo "$repo" --json isDraft,isPrerelease,publishedAt > rel.json
+          jq -e '.isDraft == false and .isPrerelease == false' rel.json >/dev/null \
+            || { echo "::error::${tag} is not a published final release"; exit 1; }
+          gh release download "$tag" --repo "$repo" --pattern release.json --output release.json
+          jq -e --arg t "$tag" '.tag == $t' release.json >/dev/null
+          sha="$(jq -r .sha release.json)"
+          if [[ -n "$WANT_SHA" && "$WANT_SHA" != "$sha" ]]; then
+            echo "::error::${tag}'s release.json names ${sha}, not ${WANT_SHA}"
+            exit 1
+          fi
+          commit="$(gh api "repos/${repo}/commits/${tag}" --jq .sha)"
+          [[ "$commit" == "$sha" ]] || { echo "::error::tag ${tag} points at ${commit}, release.json says ${sha}"; exit 1; }
+          {
+            echo "tag=${tag}"
+            echo "date=$(jq -r '.publishedAt[:10]' rel.json)"
+            echo "proceed=true"
+          } >> "$GITHUB_OUTPUT"
+          rm rel.json release.json
+
+      - name: Tests
+        if: steps.release.outputs.proceed == 'true'
+        run: python3 -m unittest discover -s tools/release
+
+      - name: Update the release block
+        if: steps.release.outputs.proceed == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          DATE: ${{ steps.release.outputs.date }}
+        run: |
+          set -euo pipefail
+          python3 tools/release/update_release.py "$TAG" "$DATE"
+          git diff --stat
+
+      - name: The block's links answer
+        if: steps.release.outputs.proceed == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for url in \
+            "https://github.com/fission-systems/Fission/releases/tag/${TAG}" \
+            "https://github.com/fission-systems/Fission/releases/download/${TAG}/SHA256SUMS" \
+            "https://docs.fission-systems.dev/changelog/${TAG}/"; do
+            curl -fsSL --retry 3 --retry-delay 10 -o /dev/null "$url" || { echo "::error::${url} does not answer"; exit 1; }
+            echo "ok ${url}"
+          done
+
+      - name: Commit
+        if: steps.release.outputs.proceed == 'true' && github.event_name != 'pull_request' && !inputs.dry_run
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "The pages already show ${TAG}." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Release info: Fission ${TAG}"
+          git push
+          echo "Committed the ${TAG} release block: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The site serves it
+        if: steps.release.outputs.proceed == 'true' && github.event_name != 'pull_request' && !inputs.dry_run
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 20); do
+            ok=true
+            for page in "" ko/ ja/ zh-CN/; do
+              curl -fsS "https://fission-systems.dev/${page}?t=$(date +%s)" | grep -q "data-fission-release=\"${TAG}\"" || ok=false
+            done
+            if $ok; then echo "all four pages show ${TAG}"; exit 0; fi
+            sleep 30
+          done
+          echo "::error::fission-systems.dev does not show ${TAG} after 10 minutes"
+          exit 1
