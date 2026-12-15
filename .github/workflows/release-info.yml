@@ -60,7 +60,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The shared release check (Fission's release-identity.yml): published,
+  # final, still the latest, release.json and the tag's commit agree.
+  release:
+    name: Release
+    # First-party: the check tracks Fission main.
+    uses: fission-systems/Fission/.github/workflows/release-identity.yml@ci/release-identity # zizmor: ignore[unpinned-uses]
+    with:
+      tag: ${{ inputs.tag }}
+      sha: ${{ inputs.sha }}
+      follow_latest: true
+
   update:
+    needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -70,59 +82,24 @@ jobs:
         with:
           persist-credentials: ${{ github.event_name != 'pull_request' }}
 
-      - name: Resolve and check the release
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          WANT_SHA: ${{ inputs.sha }}
-        run: |
-          set -euo pipefail
-          repo=fission-systems/Fission
-          latest="$(gh release view --repo "$repo" --json tagName --jq .tagName)"
-          tag="${TAG:-$latest}"
-          if [[ "$tag" != "$latest" ]]; then
-            echo "::notice title=Superseded::${tag} is not the latest release (${latest}); the pages follow the latest only."
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          gh release view "$tag" --repo "$repo" --json isDraft,isPrerelease,publishedAt > rel.json
-          jq -e '.isDraft == false and .isPrerelease == false' rel.json >/dev/null \
-            || { echo "::error::${tag} is not a published final release"; exit 1; }
-          gh release download "$tag" --repo "$repo" --pattern release.json --output release.json
-          jq -e --arg t "$tag" '.tag == $t' release.json >/dev/null
-          sha="$(jq -r .sha release.json)"
-          if [[ -n "$WANT_SHA" && "$WANT_SHA" != "$sha" ]]; then
-            echo "::error::${tag}'s release.json names ${sha}, not ${WANT_SHA}"
-            exit 1
-          fi
-          commit="$(gh api "repos/${repo}/commits/${tag}" --jq .sha)"
-          [[ "$commit" == "$sha" ]] || { echo "::error::tag ${tag} points at ${commit}, release.json says ${sha}"; exit 1; }
-          {
-            echo "tag=${tag}"
-            echo "date=$(jq -r '.publishedAt[:10]' rel.json)"
-            echo "proceed=true"
-          } >> "$GITHUB_OUTPUT"
-          rm rel.json release.json
-
       - name: Tests
-        if: steps.release.outputs.proceed == 'true'
+        if: needs.release.outputs.proceed == 'true'
         run: python3 -m unittest discover -s tools/release
 
       - name: Update the release block
-        if: steps.release.outputs.proceed == 'true'
+        if: needs.release.outputs.proceed == 'true'
         env:
-          TAG: ${{ steps.release.outputs.tag }}
-          DATE: ${{ steps.release.outputs.date }}
+          TAG: ${{ needs.release.outputs.tag }}
+          DATE: ${{ needs.release.outputs.date }}
         run: |
           set -euo pipefail
           python3 tools/release/update_release.py "$TAG" "$DATE"
           git diff --stat
 
       - name: The block's links answer
-        if: steps.release.outputs.proceed == 'true'
+        if: needs.release.outputs.proceed == 'true'
         env:
-          TAG: ${{ steps.release.outputs.tag }}
+          TAG: ${{ needs.release.outputs.tag }}
         run: |
           set -euo pipefail
           for url in \
@@ -134,9 +111,9 @@ jobs:
           done
 
       - name: Commit
-        if: steps.release.outputs.proceed == 'true' && github.event_name != 'pull_request' && !inputs.dry_run
+        if: needs.release.outputs.proceed == 'true' && github.event_name != 'pull_request' && !inputs.dry_run
         env:
-          TAG: ${{ steps.release.outputs.tag }}
+          TAG: ${{ needs.release.outputs.tag }}
         run: |
           set -euo pipefail
           if git diff --quiet; then
@@ -150,9 +127,9 @@ jobs:
           echo "Committed the ${TAG} release block: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: The site serves it
-        if: steps.release.outputs.proceed == 'true' && github.event_name != 'pull_request' && !inputs.dry_run
+        if: needs.release.outputs.proceed == 'true' && github.event_name != 'pull_request' && !inputs.dry_run
         env:
-          TAG: ${{ steps.release.outputs.tag }}
+          TAG: ${{ needs.release.outputs.tag }}
         run: |
           set -euo pipefail
           for _ in $(seq 1 20); do
