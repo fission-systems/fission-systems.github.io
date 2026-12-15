@@ -47,6 +47,7 @@ T = [
   ">その他のインストール方法: deb、rpm、AUR、Nix、Cargo、アーカイブ</a>",
   ">其他安装方式:deb、rpm、AUR、Nix、Cargo、压缩包</a>"),
  (">Latest release</a>", ">최신 릴리스</a>", ">最新リリース</a>", ">最新版本</a>"),
+ (">Release notes</a>", ">릴리스 노트</a>", ">リリースノート</a>", ">发行说明</a>"),
  ('aria-label="fission_cli listing functions, decompiling a switch next to its source, the same call through the JSON contract, and verify checking the result"',
   'aria-label="fission_cli가 함수를 나열하고, switch 문을 소스와 나란히 디컴파일하고, 같은 호출을 JSON 계약으로 보내고, verify로 결과를 확인하는 화면"',
   'aria-label="fission_cli が関数を一覧し、switch をソースと並べて逆コンパイルし、同じ呼び出しを JSON 契約で行い、verify で結果を確かめる様子"',
