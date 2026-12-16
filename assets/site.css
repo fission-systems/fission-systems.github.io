@@ -80,6 +80,19 @@ footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid var(--line);colo
 .eco svg a text{fill:var(--fg)}
 .eco svg a:hover rect,.eco svg a:focus rect{stroke:var(--accent);stroke-width:2}
 .eco-list{display:none}
+.eco .edge line{stroke:var(--line);stroke-width:1.5}
+.eco .n{fill:var(--card);stroke:var(--line)}
+.eco .t{font:500 14px "IBM Plex Sans",sans-serif}
+.eco .s{font:12px "IBM Plex Sans",sans-serif}
+.eco svg a text.st{fill:#1f8f55}.eco svg a text.ea{fill:#b26a00}.eco svg a text.rv{fill:var(--accent)}
+.eco .g{fill:var(--muted);font:600 11px "IBM Plex Sans",sans-serif;letter-spacing:.08em}
+.eco .core{fill:var(--code-bg);stroke:var(--accent)}
+.eco svg a text.ct{fill:var(--code-fg);font:500 20px "IBM Plex Mono",monospace}
+.eco svg a text.cs{fill:#9aa2b1;font:13px "IBM Plex Sans",sans-serif}
+.eco-list h3{font-size:15px;margin:18px 0 6px}
+.eco-list ul{list-style:none;padding:0;margin:0}
+.eco-list li{margin:8px 0;color:var(--muted);font-size:15px}
+.eco-list li a{color:var(--fg);font-weight:500}
 .flow{padding-left:20px;color:var(--muted)}
 .flow li{margin:6px 0}
 .flow code{color:var(--fg)}

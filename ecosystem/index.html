@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fission ecosystem</title>
+<meta name="description" content="One engine, fission_cli, and everything around it: the browser Studio, editor and agent plugins, the Python SDK, Ghidra, package managers, CI, data packs and FreshBench.">
+<link rel="canonical" href="https://fission-systems.dev/ecosystem/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Fission ecosystem">
+<meta property="og:description" content="One engine, fission_cli, and the tools, packages and data around it.">
+<meta property="og:url" content="https://fission-systems.dev/ecosystem/">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/fission-mark.svg" alt="">Fission</a>
+    <nav>
+      <a href="https://studio.fission-systems.dev/" class="hide-sm">Studio</a>
+      <a href="/install/">Install</a>
+      <a href="https://docs.fission-systems.dev/" class="hide-sm">Docs</a>
+      <a href="/blog/" class="hide-sm">Blog</a>
+      <a href="https://github.com/fission-systems/Fission">GitHub</a>
+    </nav>
+  </header>
+  <div class="rule"></div>
+
+  <div class="page-head">
+    <h1>The Fission ecosystem</h1>
+    <p>Everything here drives one engine: <code>fission_cli</code>. It disassembles, decompiles, emulates and verifies ELF, PE and Mach-O binaries, and speaks a JSON contract and an MCP server. Editors, agents, the browser Studio and the Python SDK are clients of that contract; package managers and CI deliver the same binary.</p>
+    <p>Each box links to its repository. <span class="tag tag-stable">Stable</span> is released and maintained; <span class="tag tag-early">Early</span> works but may change; <span class="tag tag-review">In review</span> is waiting on a listing outside our control. To install, see <a href="/install/">Install</a>.</p>
+  </div>
+
+  <section class="eco" aria-label="Ecosystem map">
+<svg viewBox="0 0 1030 490" role="img" aria-labelledby="eco-title eco-desc">
+<title id="eco-title">The Fission ecosystem</title>
+<desc id="eco-desc">fission_cli at the centre; above it the tools you use Fission from, below it the places you get it from, to the left data and measurement, to the right early projects.</desc>
+<g class="edge"><line x1="515" y1="210" x2="115" y2="112"/><line x1="515" y1="210" x2="275" y2="112"/><line x1="515" y1="210" x2="435" y2="112"/><line x1="515" y1="210" x2="595" y2="112"/><line x1="515" y1="210" x2="755" y2="112"/><line x1="515" y1="210" x2="915" y2="112"/><line x1="515" y1="302" x2="115" y2="410"/><line x1="515" y1="302" x2="275" y2="410"/><line x1="515" y1="302" x2="435" y2="410"/><line x1="515" y1="302" x2="595" y2="410"/><line x1="515" y1="302" x2="755" y2="410"/><line x1="515" y1="302" x2="915" y2="410"/><line x1="380" y1="256" x2="210" y2="222"/><line x1="380" y1="256" x2="210" y2="288"/><line x1="650" y1="256" x2="820" y2="222"/><line x1="650" y1="256" x2="820" y2="288"/></g>
+<text x="40" y="44" class="g">USE IT FROM</text>
+<text x="40" y="394" class="g">GET IT FROM</text>
+<text x="60" y="180" class="g">DATA AND MEASUREMENT</text>
+<text x="820" y="180" class="g">EARLY</text>
+<a href="https://github.com/fission-systems/Fission" aria-label="fission_cli, the engine"><title>fission_cli: the engine. JSON contract and MCP server</title>
+<rect x="380" y="210" width="270" height="92" rx="12" class="core"/>
+<text x="515" y="250" text-anchor="middle" class="ct">fission_cli</text>
+<text x="515" y="274" text-anchor="middle" class="cs">JSON contract · MCP server</text></a>
+<a href="https://github.com/fission-systems/studio" aria-label="Studio, Stable"><title>Studio: decompile, emulate, verify and patch in the browser (Stable)</title><rect x="40" y="60" width="150" height="52" rx="9" class="n"/><text x="52" y="82" class="t">Studio</text><text x="52" y="100" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/vscode-fission" aria-label="VS Code, Stable"><title>VS Code: Decompile Function and agent tools; VS Code Marketplace and Open VSX (Stable)</title><rect x="200" y="60" width="150" height="52" rx="9" class="n"/><text x="212" y="82" class="t">VS Code</text><text x="212" y="100" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/sublime-fission" aria-label="Sublime Text, In review"><title>Sublime Text: decompile functions from the editor (In review)</title><rect x="360" y="60" width="150" height="52" rx="9" class="n"/><text x="372" y="82" class="t">Sublime Text</text><text x="372" y="100" class="s rv">In review</text></a>
+<a href="https://github.com/fission-systems/fission-integrations" aria-label="Agent plugins, Stable"><title>Agent plugins: Claude Code, Codex, Cursor, OpenCode and Orca over the MCP server (Stable)</title><rect x="520" y="60" width="150" height="52" rx="9" class="n"/><text x="532" y="82" class="t">Agent plugins</text><text x="532" y="100" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/fission-python" aria-label="Python SDK, Early"><title>Python SDK: bindings over the JSON contract (Early)</title><rect x="680" y="60" width="150" height="52" rx="9" class="n"/><text x="692" y="82" class="t">Python SDK</text><text x="692" y="100" class="s ea">Early</text></a>
+<a href="https://github.com/fission-systems/fission-ghidra" aria-label="Ghidra, Early"><title>Ghidra: the Fission engine inside Ghidra (Early)</title><rect x="840" y="60" width="150" height="52" rx="9" class="n"/><text x="852" y="82" class="t">Ghidra</text><text x="852" y="100" class="s ea">Early</text></a>
+<a href="https://github.com/fission-systems/homebrew-tap" aria-label="Homebrew, Stable"><title>Homebrew: macOS and Linux tap (Stable)</title><rect x="40" y="410" width="150" height="52" rx="9" class="n"/><text x="52" y="432" class="t">Homebrew</text><text x="52" y="450" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/scoop-bucket" aria-label="Scoop, Stable"><title>Scoop: Windows bucket (Stable)</title><rect x="200" y="410" width="150" height="52" rx="9" class="n"/><text x="212" y="432" class="t">Scoop</text><text x="212" y="450" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/asdf-fission" aria-label="asdf, Stable"><title>asdf: plugin for asdf and mise (Stable)</title><rect x="360" y="410" width="150" height="52" rx="9" class="n"/><text x="372" y="432" class="t">asdf</text><text x="372" y="450" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/setup-fission" aria-label="setup-fission, Stable"><title>setup-fission: GitHub Action for CI runners, checked by SHA-256 (Stable)</title><rect x="520" y="410" width="150" height="52" rx="9" class="n"/><text x="532" y="432" class="t">setup-fission</text><text x="532" y="450" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/fission-mcp-registry" aria-label="MCP registries, Stable"><title>MCP registries: listings of the MCP server (Stable)</title><rect x="680" y="410" width="150" height="52" rx="9" class="n"/><text x="692" y="432" class="t">MCP registries</text><text x="692" y="450" class="s st">Stable</text></a>
+<a href="https://github.com/aquaproj/aqua-registry/pull/66207" aria-label="aqua, In review"><title>aqua: declarative CLI version manager (In review)</title><rect x="840" y="410" width="150" height="52" rx="9" class="n"/><text x="852" y="432" class="t">aqua</text><text x="852" y="450" class="s rv">In review</text></a>
+<a href="https://github.com/fission-systems/fission-data" aria-label="fission-data, Stable"><title>fission-data: FID databases with pinned hashes (Stable)</title><rect x="60" y="196" width="150" height="52" rx="9" class="n"/><text x="72" y="218" class="t">fission-data</text><text x="72" y="236" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/freshbench" aria-label="FreshBench, Stable"><title>FreshBench: how close decompiler output is to the original C (Stable)</title><rect x="60" y="262" width="150" height="52" rx="9" class="n"/><text x="72" y="284" class="t">FreshBench</text><text x="72" y="302" class="s st">Stable</text></a>
+<a href="https://github.com/fission-systems/Fission-scan" aria-label="Fission-scan, Early"><title>Fission-scan: local-first threat prevention engine (Early)</title><rect x="820" y="196" width="150" height="52" rx="9" class="n"/><text x="832" y="218" class="t">Fission-scan</text><text x="832" y="236" class="s ea">Early</text></a>
+<a href="https://github.com/fission-systems/fission-plugin-api" aria-label="fission-plugin-api, Early"><title>fission-plugin-api: cross-tool plugin SDK (Early)</title><rect x="820" y="262" width="150" height="52" rx="9" class="n"/><text x="832" y="284" class="t">fission-plugin-api</text><text x="832" y="302" class="s ea">Early</text></a>
+</svg>
+<div class="eco-list"><h3>Use it from</h3><ul><li><a href="https://github.com/fission-systems/studio">Studio</a> <span class="tag tag-stable">Stable</span> decompile, emulate, verify and patch in the browser</li><li><a href="https://github.com/fission-systems/vscode-fission">VS Code</a> <span class="tag tag-stable">Stable</span> Decompile Function and agent tools; VS Code Marketplace and Open VSX</li><li><a href="https://github.com/fission-systems/sublime-fission">Sublime Text</a> <span class="tag tag-review">In review</span> decompile functions from the editor</li><li><a href="https://github.com/fission-systems/fission-integrations">Agent plugins</a> <span class="tag tag-stable">Stable</span> Claude Code, Codex, Cursor, OpenCode and Orca over the MCP server</li><li><a href="https://github.com/fission-systems/fission-python">Python SDK</a> <span class="tag tag-early">Early</span> bindings over the JSON contract</li><li><a href="https://github.com/fission-systems/fission-ghidra">Ghidra</a> <span class="tag tag-early">Early</span> the Fission engine inside Ghidra</li></ul><h3>Get it from</h3><ul><li><a href="https://github.com/fission-systems/homebrew-tap">Homebrew</a> <span class="tag tag-stable">Stable</span> macOS and Linux tap</li><li><a href="https://github.com/fission-systems/scoop-bucket">Scoop</a> <span class="tag tag-stable">Stable</span> Windows bucket</li><li><a href="https://github.com/fission-systems/asdf-fission">asdf</a> <span class="tag tag-stable">Stable</span> plugin for asdf and mise</li><li><a href="https://github.com/fission-systems/setup-fission">setup-fission</a> <span class="tag tag-stable">Stable</span> GitHub Action for CI runners, checked by SHA-256</li><li><a href="https://github.com/fission-systems/fission-mcp-registry">MCP registries</a> <span class="tag tag-stable">Stable</span> listings of the MCP server</li><li><a href="https://github.com/aquaproj/aqua-registry/pull/66207">aqua</a> <span class="tag tag-review">In review</span> declarative CLI version manager</li></ul><h3>Data and measurement</h3><ul><li><a href="https://github.com/fission-systems/fission-data">fission-data</a> <span class="tag tag-stable">Stable</span> FID databases with pinned hashes</li><li><a href="https://github.com/fission-systems/freshbench">FreshBench</a> <span class="tag tag-stable">Stable</span> how close decompiler output is to the original C</li></ul><h3>Early</h3><ul><li><a href="https://github.com/fission-systems/Fission-scan">Fission-scan</a> <span class="tag tag-early">Early</span> local-first threat prevention engine</li><li><a href="https://github.com/fission-systems/fission-plugin-api">fission-plugin-api</a> <span class="tag tag-early">Early</span> cross-tool plugin SDK</li></ul></div>
+  </section>
+
+  <section>
+    <h2>One release, many places</h2>
+    <p class="note">A release starts from a tag on a commit whose CI and heavy CI are green. The release workflow builds and publishes the binaries, archives, <code>.deb</code> and <code>.rpm</code> packages and the container, then updates each place below and waits for its own check:</p>
+    <ol class="flow">
+      <li><a href="https://github.com/fission-systems/studio">Studio</a>: rebuilds the WebAssembly engine and redeploys the site</li>
+      <li><a href="https://github.com/fission-systems/homebrew-tap">Homebrew tap</a>: new formula version and checksums</li>
+      <li><a href="https://github.com/fission-systems/fission-systems.github.io">This site</a>: the release links on the home and install pages</li>
+      <li><a href="https://github.com/fission-systems/.github">Organization profile</a>: the latest release line</li>
+      <li><a href="https://github.com/fission-systems/vscode-fission">VS Code extension</a>: runs its CI for the new release</li>
+      <li><a href="https://github.com/fission-systems/setup-fission">setup-fission</a>: installs the new version on Linux, macOS and Windows runners</li>
+      <li><a href="https://github.com/fission-systems/fission-integrations">Agent plugins</a>: Claude Code, Codex, Cursor and OpenCode plugin versions</li>
+      <li><a href="https://github.com/fission-systems/orca-fission">Orca plugin</a>: mirrored from the agent plugins</li>
+      <li><a href="https://github.com/fission-systems/scoop-bucket">Scoop bucket</a>: new manifest and hashes</li>
+      <li><a href="https://github.com/fission-systems/asdf-fission">asdf plugin</a>: installs the new version</li>
+      <li><a href="https://github.com/fission-systems/fission-mcp-registry">MCP registries</a>: publishes the new server version</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>Fission · Apache-2.0</span>
+    <span><a href="https://github.com/fission-systems/Fission">GitHub</a> · <a href="https://docs.fission-systems.dev/">Docs</a> · <a href="/blog/">Blog</a> · <a href="/install/">Install</a> · <a href="https://bench.fission-systems.dev/">FreshBench</a> · <a href="https://discord.gg/grDMvFfDRx">Discord</a></span>
+  </footer>
+</div>
+</body>
+</html>
