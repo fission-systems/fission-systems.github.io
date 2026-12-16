@@ -5,8 +5,16 @@
   <link href="https://fission-systems.dev/blog/"/>
   <link rel="self" href="https://fission-systems.dev/blog/feed.xml"/>
   <id>https://fission-systems.dev/blog/</id>
-  <updated>2026-12-12T00:00:00Z</updated>
+  <updated>2026-12-16T00:00:00Z</updated>
   <author><name>Fission Systems</name></author>
+  <entry>
+    <title>An AI agent, a stripped -O2 binary, and a bug from 2001</title>
+    <link href="https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html"/>
+    <id>https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html</id>
+    <published>2026-12-16T00:00:00Z</published>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>A recorded Claude Code session finds CVE-2001-1413 in a stripped -O2 build of ncompress through Fission's MCP server, with what got in the way: a decompile result too big for the client.</summary>
+  </entry>
   <entry>
     <title>10,630 real binaries: where our loader failed, and what we fixed</title>
     <link href="https://fission-systems.dev/blog/ten-thousand-real-binaries.html"/>

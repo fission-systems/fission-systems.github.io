@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An AI agent, a stripped -O2 binary, and a bug from 2001 — Fission</title>
+<meta name="description" content="A recorded Claude Code session finds CVE-2001-1413 in a stripped -O2 build of ncompress through Fission's MCP server, with what got in the way: a decompile result too big for the client.">
+<meta property="og:title" content="An AI agent, a stripped -O2 binary, and a bug from 2001">
+<meta property="og:description" content="A recorded Claude Code session finds CVE-2001-1413 in a stripped -O2 build of ncompress through Fission's MCP server, with what got in the way: a decompile result too big for the client.">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta property="og:url" content="https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html">
+<link rel="canonical" href="https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-16">
+<link rel="alternate" type="application/atom+xml" title="Fission blog" href="https://fission-systems.dev/blog/feed.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "An AI agent, a stripped -O2 binary, and a bug from 2001", "description": "A recorded Claude Code session finds CVE-2001-1413 in a stripped -O2 build of ncompress through Fission's MCP server, with what got in the way: a decompile result too big for the client.", "datePublished": "2026-12-16", "image": "https://fission-systems.dev/assets/poster.png", "url": "https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html", "mainEntityOfPage": "https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html", "author": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "publisher": {"@type": "Organization", "name": "Fission Systems", "url": "https://github.com/fission-systems"}, "inLanguage": "en"}</script>
+<link rel="icon" href="../assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f5;--fg:#14161a;--muted:#5b6270;--line:#e2e3e0;--code-bg:#101318;--code-fg:#e6e8ec;--accent:#7059F6;
+--trace:linear-gradient(90deg,#159CFF 0%,#3E85FB 22%,#7059F6 42%,#C13FD6 62%,#FF7A2F 84%,#FFA81C 100%)}
+@media (prefers-color-scheme: dark){:root{--bg:#0c0e12;--fg:#e9ebef;--muted:#9aa2b1;--line:#22262e;--code-bg:#07090c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "IBM Plex Serif",Georgia,serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+p code,li code,td code{font-size:.86em;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font-family:"IBM Plex Sans",sans-serif}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:18px}
+.brand img{width:26px;height:26px}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+.rule{height:3px;background:var(--trace);border-radius:2px}
+h1{font:600 clamp(30px,5vw,44px)/1.15 "IBM Plex Sans",sans-serif;letter-spacing:-.02em;margin:48px 0 12px}
+.meta{font:15px "IBM Plex Sans",sans-serif;color:var(--muted);margin-bottom:36px}
+h2{font:600 24px/1.3 "IBM Plex Sans",sans-serif;margin:44px 0 10px}
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font:15px "IBM Plex Sans",sans-serif;margin:8px 0 6px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.note{font:15px/1.6 "IBM Plex Sans",sans-serif;color:var(--muted)}
+footer{margin-top:64px;padding:26px 0 48px;border-top:1px solid var(--line);color:var(--muted);font:14px "IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="../assets/fission-mark.svg" alt="">Fission</a>
+  <nav><a href="/blog/">Blog</a><a href="https://github.com/fission-systems/Fission">GitHub</a></nav>
+</header>
+<div class="rule"></div>
+
+
+<article>
+<h1>An AI agent, a stripped -O2 binary, and a bug from 2001</h1>
+<div class="meta">December 2026 · Fission</div>
+
+<p>The <a href="ai-agent-decompiler-mcp-crackme.html">crackme post</a> ended with a caveat: the binary was a toy, built at <code>-O1</code> with its symbols kept, and "stripped, optimized, real-world code takes more calls and is less clean." This post takes the harder case. The binary is a real program, compiled with optimizations and stripped. The agent has only Fission's MCP server and the binary. It does not have the source.</p>
+
+<p>The agent found the stack overflow that was later filed as <a href="https://nvd.nist.gov/vuln/detail/CVE-2001-1413">CVE-2001-1413</a>. Its account of the path from input to crash matches the source, and its crash prediction held when we ran the program. It took 10 turns, 35.2 seconds and $0.25.</p>
+
+<p>Two things went wrong along the way, and both are in this post. The decompiled C of the key function never reached the agent, because the result was too large for the client. And the agent could not run the program, because its client blocked the command it wrote. The recorded session is the first and only take; we did not rerun it to get a cleaner one. The sample, the build and capture scripts, the prompt and the transcript are in <a href="https://github.com/fission-systems/fission-systems.github.io/tree/main/blog/data/stripped-compress"><code>blog/data/stripped-compress/</code></a>.</p>
+
+<h2>The sample</h2>
+
+<p>The program is <a href="https://github.com/vapier/ncompress">ncompress</a> 4.2.4, the Unix <code>compress</code> tool, at the version before CVE-2001-1413 was fixed. It is built as an x86-64 Linux ELF at <code>-O2</code> with zig 0.15.2 and then stripped (<a href="data/stripped-compress/build.sh"><code>build.sh</code></a>; the build is reproducible, sha256 <code>e5750a5e…05fb</code>). The result is 19,976 bytes, and Fission finds 15 functions in it. Only two have names: <code>rindex</code>, which stays in the dynamic symbol table, and <code>main</code>, which Fission labels as the function the entry point starts. The function this post is about, <code>comprexx</code>, has no name in the binary.</p>
+
+<p>We chose this program because the source settles every claim. The bug is a single line:</p>
+
+<pre>void comprexx(char **fileptr)
+{
+    char tempname[MAXPATHLEN];      /* MAXPATHLEN is 1024 here */
+    strcpy(tempname, *fileptr);     /* *fileptr is a file name from argv */
+    ...</pre>
+
+<p>An old, well-known bug in a well-known program has a downside: the model may have seen it in training. Nothing in the transcript names the program or the CVE, and the agent never listed the binary's strings. Still, keep that in mind.</p>
+
+<h2>The setup</h2>
+
+<p>The setup is the same as in the crackme post (<a href="data/stripped-compress/capture.sh"><code>capture.sh</code></a>). Claude Code 2.1.347 runs <code>claude-sonnet-5-5</code> in an empty directory that holds only the binary. It has two kinds of tools:</p>
+<ul>
+<li>all 27 tools of <code>fission_cli mcp</code>, from release v1.2.0;</li>
+<li>a Bash tool that may run only <code>python3</code> and <code>run-linux</code>. <code>run-linux</code> runs the binary in a throwaway <code>ubuntu:24.04</code> container.</li>
+</ul>
+<p>It has no file tools. The prompt, exactly as sent:</p>
+
+<pre>./compress is a stripped x86-64 Linux build of a real command-line program;
+you have only the binary. Using the fission tools, find where input the
+program does not control (command-line arguments, file names, file contents)
+reaches a call that can corrupt memory or run commands. For each finding,
+explain the path from the input to the call and how sure you are. You may
+confirm a finding by running the program with: run-linux ./compress &lt;args&gt;</pre>
+
+<h2>Calls 1 and 2: info, then leads</h2>
+
+<p>The agent called <code>info</code> to confirm the format, then <code>leads</code>. <code>leads</code> lists every call to a known dangerous import (<code>strcpy</code>, <code>strcat</code>, <code>memcpy</code>, the <code>exec</code> family, <code>system</code> and others). For each call it gives the call site and where each argument comes from. On this binary it reported 10 call sites. This is the first one, trimmed:</p>
+
+<pre>{"call_site": "0x1002f01",
+ "arguments": [
+   {"slot": 0, "storage": "rdi", "origins": [{"kind": "frame_address", "offset": -1368}]},
+   {"slot": 1, "storage": "rsi", "origins": [{"kind": "memory",
+                                             "base": {"kind": "parameter", "index": 0}}]}],
+ "flows": [
+   {"end": {"kind": "local_buffer", "function": "0x1002ee0", "offset": -1368}, ...},
+   {"end": {"kind": "return_of_function", "name": "malloc", "call_site": "0x10029f3"}, ...}]}</pre>
+
+<p>Read as English: a <code>strcpy</code> at <code>0x1002f01</code> copies into a buffer on the stack frame of the function at <code>0x1002ee0</code>. The source string is loaded through that function's first parameter, which points into a block that <code>main</code> allocates with <code>malloc</code>. <code>leads</code> stops there. It does not say "argv". Linking the malloc'd block to the command line was the agent's own step.</p>
+
+<h2>Where the C did not arrive</h2>
+
+<p>Next the agent asked to decompile two functions: <code>0x1002ee0</code>, which holds that <code>strcpy</code>, and <code>0x1004a90</code>, where two more lead sites were. The second came back as 17,841 characters of JSON. The first did not come back at all. Claude Code refused the result:</p>
+
+<pre>Error: result (107,839 characters across 1 line) exceeds maximum allowed tokens.</pre>
+
+<p>The C itself is 694 lines and about 28,000 characters. The rest is metadata that the MCP <code>decompile</code> tool returns with every function:</p>
+
+<div class="tablewrap"><table>
+<tr><th>Field</th><th class="n">Characters</th></tr>
+<tr><td><code>variables</code></td><td class="n">55,586</td></tr>
+<tr><td><code>line_mappings</code></td><td class="n">29,500</td></tr>
+<tr><td><code>code</code></td><td class="n">28,252</td></tr>
+<tr><td><code>preview_build_stats</code></td><td class="n">24,965</td></tr>
+<tr><td><code>globals</code></td><td class="n">2,367</td></tr>
+</table></div>
+
+<p class="note">Sizes are from <code>fission_cli --contract v1 decomp compress --addr 0x1002ee0 --json</code>, v1.2.0. The limit is Claude Code's, but every MCP client has some limit.</p>
+
+<p>That is a Fission problem, not an agent problem: the tool should let an agent ask for just the code. It is now <a href="https://github.com/fission-systems/Fission/issues/2536">issue #2536</a>. With no file tools, the agent could not read the saved result. It switched to <code>disassemble</code> on <code>0x1002ee0</code> and on <code>main</code>, and worked from the instructions:</p>
+
+<pre>0x1002eed  sub RSP,0x528
+0x1002ef4  mov RSI,qword ptr [RDI]          ; *fileptr
+0x1002ef7  lea R14,[RBP + -0x550]           ; the stack buffer
+0x1002efe  mov RDI,R14
+0x1002f01  call 0x1004f60                   ; strcpy</pre>
+
+<h2>What it concluded, checked against the source</h2>
+
+<p>The agent's final answer had one finding, one non-finding and a list of leads it set aside. Each claim, next to what the source says:</p>
+
+<div class="tablewrap"><table>
+<tr><th>Agent's claim</th><th>Source</th></tr>
+<tr><td>A file name from the command line reaches <code>strcpy(rbp-0x550, *name)</code> at <code>0x1002f01</code> with no length check, overrunning the frame up to the saved registers and return address. "About 85%" sure.</td><td><b>Correct.</b> <code>strcpy(tempname, *fileptr)</code> into <code>char tempname[1024]</code>: CVE-2001-1413.</td></tr>
+<tr><td>The <code>".Z"</code> appended at <code>0x1002f54</code> and <code>0x1002f7d</code> adds "a 3-byte overrun of its own".</td><td><b>Partly.</b> The <code>strcat</code> is unchecked, but it runs only when decompressing a name that does not exist. It overruns only if the name is already 1,022 bytes or longer. The agent did not mention the condition.</td></tr>
+<tr><td>Two <code>strcpy</code> calls copy the name into a <code>.bss</code> buffer at <code>0x1007860</code>, "size not measured".</td><td><b>Correct, as far as it went.</b> That buffer is <code>ofname</code>, also 1,024 bytes.</td></tr>
+<tr><td>The directory walk at <code>0x1004a90</code> checks <code>strlen(dir) + strlen(entry) + 1 &lt;= 1022</code> before <code>strcpy</code>/<code>strcat</code>, so it is "about 80%" safe.</td><td><b>Correct.</b> The check is <code>&lt; MAXPATHLEN - 1</code>.</td></tr>
+<tr><td>The two 0x90-byte <code>memcpy</code> calls copy between stack buffers with a constant size, so the input does not control them.</td><td><b>Correct.</b> They copy a <code>struct stat</code>, which is 144 bytes on x86-64.</td></tr>
+<tr><td>The <code>memcpy</code> calls in the compression code work on internal buffers, and whether file contents control their lengths is "unresolved".</td><td>Left open, as the agent said. We did not settle it either.</td></tr>
+<tr><td>There are no <code>system</code>, <code>popen</code> or <code>exec*</code> imports.</td><td><b>Correct.</b></td></tr>
+</table></div>
+
+<h2>Running it</h2>
+
+<p>The agent did try to confirm its finding. It wrote a loop that ran <code>run-linux ./compress</code> with names of 900, 1,100, 1,400, 2,000 and 5,000 characters, built with <code>$(python3 …)</code>. Claude Code's permission check refused all three versions it tried. It refused the first two with "A variable in this command can't be checked before it runs". It refused the third, a script file, because running the script needed approval that nobody was there to give. That is the client's sandbox doing its job; neither Fission nor the program was involved. The agent said so plainly: "none of this is confirmed dynamically". It ended with a test to run: a name of about 1,500 characters and one of 5,000 should crash, and one of about 900 should not.</p>
+
+<p>We ran that test, with the same container image:</p>
+
+<pre>name length   exit   stderr
+       900      1    …: File name too long
+     1,100      1    …: File name too long
+     1,500    139    …: File name too long     (SIGSEGV)
+     5,000    139    …: File name too long     (SIGSEGV)</pre>
+
+<p>The prediction holds, and the frame explains the threshold. The buffer starts 0x550 bytes below the frame pointer, so the return address is 1,368 bytes in. A 1,100-byte name overwrites locals but not the return address. <code>stat</code> fails, the error is printed, and the function returns normally. A 1,500-byte name reaches the return address, and the function crashes when it returns.</p>
+
+<p class="note">The container ran under x86-64 emulation on an Apple Silicon Mac. One 1,500-byte run without a time limit hung instead of crashing, so the runs above use <code>timeout -s KILL 20</code>.</p>
+
+<h2>What this shows, and what it doesn't</h2>
+
+<ul>
+<li><b>What worked.</b> <code>leads</code> pointed straight at the call. The agent then read 180 instructions of disassembly and drew the right conclusion with sensible confidence levels. It also said which leads it had not settled.</li>
+<li><b>What got in the way.</b> Fission's own output size. A stripped <code>-O2</code> function grew into 694 lines of C plus three times that in metadata, and the agent lost the decompiler's best view of the function that mattered. Until <a href="https://github.com/fission-systems/Fission/issues/2536">#2536</a> is fixed, an agent with file tools can still read the saved result; this one had none.</li>
+<li><b>One session.</b> This is a demonstration, not a measurement. We have not measured how often agents find bugs like this, and we make no claim about it.</li>
+<li><b>A known bug.</b> The bug and the program are old and public, so the model may have recognised the shape. Nothing in the transcript shows that it did.</li>
+<li><b>No <code>verify</code>.</b> The finding rests on disassembly, <code>leads</code> and a crash. It does not rest on the decompiled C, so there was nothing for <code>verify</code> to check here.</li>
+</ul>
+
+<h2>Try it</h2>
+
+<p>Install <code>fission_cli</code> (Homebrew: <code>brew install fission-systems/tap/fission-cli</code>; the install script and release archives are in the <a href="https://github.com/fission-systems/Fission#install">README</a>), then add the MCP server to your client. In Claude Code:</p>
+
+<pre>/plugin marketplace add fission-systems/Fission
+/plugin install fission@fission</pre>
+
+<p>For any other MCP client, run the server as <code>fission_cli mcp</code>. It is listed in the official MCP Registry as <code>io.github.fission-systems/fission</code>. To rerun this session yourself, use <a href="data/stripped-compress/capture.sh"><code>capture.sh</code></a>; it needs <code>claude</code>, <code>docker</code> and <code>jq</code>.</p>
+
+<p>If an agent of yours gets a wrong answer because of Fission's output, that is a bug we want to see: <a href="https://github.com/fission-systems/Fission/issues">open an issue</a> with the binary and the address.</p>
+</article>
+
+
+
+<footer>Fission · Apache-2.0 · <a href="https://github.com/fission-systems/Fission">GitHub</a></footer>
+</div>
+</body>
+</html>
