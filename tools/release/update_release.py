@@ -8,7 +8,8 @@ Each landing page (index.html, ko/, ja/, zh-CN/, the English template) and
 `<!-- fission-release:begin ... -->` and `<!-- fission-release:end -->`:
 a link to the release's page with its downloads, the version and date, and
 a link to its release notes. The labels come from the page's language. The
-schema.org data gets the same `softwareVersion`. Nothing else in a page is
+schema.org data gets the same `softwareVersion`, and a command pinned with
+`--tag vX.Y.Z` (cargo install) gets the new tag. Nothing else in a page is
 touched, so hand-written content and design stay as they are; the pages are
 edited in place rather than regenerated from the template.
 
@@ -42,6 +43,8 @@ FIRST_RUN = re.compile(r'[ \t]*<a href="https://github\.com/fission-systems/Fiss
 CURRENT = re.compile(r'data-fission-release="(v[^"]+)"')
 LD_VERSION = re.compile(r'"softwareVersion": "[^"]*"')
 LD_ANCHOR = re.compile(r'("downloadUrl": "[^"]*")')
+# Commands that build a specific release from source (cargo install --tag).
+PINNED_TAG = re.compile(r"(--tag )v\d+\.\d+\.\d+\b")
 
 
 def version_key(tag: str) -> tuple[int, int, int]:
@@ -85,7 +88,7 @@ def update_page(text: str, tag: str, date: str) -> str:
         text = LD_VERSION.sub(version, text, count=1)
     elif len(LD_ANCHOR.findall(text)) == 1:
         text = LD_ANCHOR.sub(lambda m: f"{m.group(1)}, {version}", text)
-    return text
+    return PINNED_TAG.sub(lambda m: m.group(1) + tag, text)
 
 
 def main(argv: list[str] | None = None) -> int:

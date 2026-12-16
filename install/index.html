@@ -126,7 +126,7 @@
       <h3>GitHub Actions <span class="tag tag-stable">Stable</span></h3>
       <p>Installs <code>fission_cli</code> on the runner and checks the download's SHA-256. Linux, macOS and Windows runners.</p>
       <pre class="block" id="c-action">- uses: fission-systems/setup-fission@v1
-- run: fission_cli info ./build/app --json</pre>
+- run: fission_cli --contract v1 info build/app --json</pre>
       <p class="note">Source: <a href="https://github.com/fission-systems/setup-fission">fission-systems/setup-fission</a></p>
     </div>
   </section>
@@ -136,7 +136,6 @@
     <div class="channel">
       <h3>VS Code <span class="tag tag-stable">Stable</span></h3>
       <p>Agent tools over MCP and a Decompile Function command. Install <em>Fission</em> (<code>fission-systems.fission-decompiler</code>) from the <a href="https://marketplace.visualstudio.com/items?itemName=fission-systems.fission-decompiler">Visual Studio Marketplace</a>, or from <a href="https://open-vsx.org/extension/fission-systems/fission-decompiler">Open VSX</a> for VSCodium, Cursor and Windsurf. Then run <strong>Fission: Install or Update fission_cli</strong>, or keep the one already on your <code>PATH</code>.</p>
-      <div class="install"><span class="p">$</span><code id="c-code">code --install-extension fission-systems.fission-decompiler</code><button class="copy" data-copy="c-code">Copy</button></div>
     </div>
     <div class="channel">
       <h3>Sublime Text <span class="tag tag-review">In review</span></h3>
@@ -196,7 +195,7 @@
     </div>
   </section>
 
-  <p class="note" style="margin-top:40px">How each path above was checked: <code>fission_cli --version</code> after a real install on 2026-12-16 (Homebrew, install script, .deb, .rpm, asdf, mise, container, Python, Claude Code, Codex), or the CI run of the channel's own repository where we could not run it (Scoop, Nix, Cargo, GitHub Actions). See also <a href="/ecosystem/">how the pieces fit together</a>.</p>
+  <p class="note" style="margin-top:40px">How each path above was checked: a real install on 2026-12-16: <code>fission_cli --version</code> for Homebrew, the install script, .deb, .rpm, asdf (0.14, with <code>asdf global</code>), mise and the container; <code>import fission</code> for Python; the plugin install succeeding for Claude Code and Codex. Otherwise the CI run of the channel's own repository where we could not run it (Scoop, Nix, Cargo, GitHub Actions). See also <a href="/ecosystem/">how the pieces fit together</a>.</p>
 
   <footer>
     <span>Fission · Apache-2.0</span>

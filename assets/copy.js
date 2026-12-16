@@ -2,8 +2,9 @@
 // unavailable (file://, plain http, permission denied) the command is
 // selected instead, so it can still be copied by hand.
 document.querySelectorAll('.copy').forEach(function (b) {
+  var orig = b.textContent; // read once: a second click must not save 'Copied' as the label
   b.addEventListener('click', function () {
-    var el = document.getElementById(b.dataset.copy), orig = b.textContent;
+    var el = document.getElementById(b.dataset.copy);
     function select() {
       var r = document.createRange(); r.selectNodeContents(el);
       var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);

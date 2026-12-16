@@ -28,9 +28,10 @@ class SiteCopy:
 
 
 def outside_block(text):
-    """The page with its release block and schema.org version removed."""
+    """The page with its release block, schema.org version and pinned tags removed."""
     text = ur.BLOCK.sub("", text)
     text = ur.FIRST_RUN.sub("", text)
+    text = ur.PINNED_TAG.sub(r"\1", text)
     return re.sub(r', "softwareVersion": "[^"]*"', "", text)
 
 
@@ -60,6 +61,14 @@ class UpdateTest(unittest.TestCase):
             self.assertEqual(text.count('data-fission-release="v9.8.7"'), 1)
             self.assertIn("v9.8.7 · 2031-01-02", text)
             self.assertIn('"softwareVersion": "9.8.7"', text)
+
+    def test_install_commands_follow_the_release(self):
+        """A command pinned to a tag (cargo --tag) moves with the release."""
+        with SiteCopy() as site:
+            ur.main(["v9.8.7", "2031-01-02", "--site", str(site)])
+            text = (site / "install/index.html").read_text(encoding="utf-8")
+            self.assertIn("--tag v9.8.7 ", text)
+            self.assertNotIn("v1.2.0", text)
 
     def test_second_run_is_a_no_op_and_a_newer_release_replaces_the_block(self):
         with SiteCopy() as site:
