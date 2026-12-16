@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html</loc>
-    <lastmod>2026-12-16</lastmod>
-  </url>
-  <url>
     <loc>https://fission-systems.dev/blog/a-benchmark-is-not-an-oracle.html</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
@@ -15,6 +11,10 @@
   <url>
     <loc>https://fission-systems.dev/blog/a-solver-that-passed-its-tests.html</loc>
     <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
+    <loc>https://fission-systems.dev/blog/agent-on-a-stripped-o2-binary.html</loc>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/ai-agent-decompiler-mcp-crackme.html</loc>
@@ -38,7 +38,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://fission-systems.dev/blog/rebuilding-sleigh-output-in-rust.html</loc>
@@ -69,8 +69,12 @@
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
+    <loc>https://fission-systems.dev/ecosystem/</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
     <loc>https://fission-systems.dev/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>
@@ -78,8 +82,12 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fission-systems.dev/"/>
   </url>
   <url>
+    <loc>https://fission-systems.dev/install/</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
     <loc>https://fission-systems.dev/ja/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>
@@ -88,7 +96,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/ko/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>
@@ -97,7 +105,7 @@
   </url>
   <url>
     <loc>https://fission-systems.dev/zh-CN/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://fission-systems.dev/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://fission-systems.dev/ko/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://fission-systems.dev/ja/"/>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Fission in the tool you use</title>
+<meta name="description" content="Install fission_cli, Fission's binary analysis toolkit, from a terminal, a CI runner, VS Code, Sublime Text, Claude Code, Codex, Cursor, Python or Ghidra, or open it in the browser.">
+<link rel="canonical" href="https://fission-systems.dev/install/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Install Fission in the tool you use">
+<meta property="og:description" content="Terminal, CI, editors, AI agents, Python, Ghidra and the browser: one page with every way to get fission_cli.">
+<meta property="og:url" content="https://fission-systems.dev/install/">
+<meta property="og:image" content="https://fission-systems.dev/assets/poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fission", "alternateName": "fission_cli", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "url": "https://fission-systems.dev/install/", "downloadUrl": "https://github.com/fission-systems/Fission/releases/latest", "softwareVersion": "1.2.0", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true}</script>
+<link rel="icon" href="/assets/fission-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/fission-mark.svg" alt="">Fission</a>
+    <nav>
+      <a href="https://studio.fission-systems.dev/" class="hide-sm">Studio</a>
+      <a href="/install/" aria-current="page">Install</a>
+      <a href="https://docs.fission-systems.dev/" class="hide-sm">Docs</a>
+      <a href="/blog/" class="hide-sm">Blog</a>
+      <a href="https://github.com/fission-systems/Fission">GitHub</a>
+    </nav>
+  </header>
+  <div class="rule"></div>
+
+  <div class="page-head">
+    <h1>Install Fission in the tool you use</h1>
+    <p>Every option installs the same <code>fission_cli</code> binary from the same release, with its resources built in. Editor and agent plugins drive that binary; they do not bundle their own.</p>
+    <p>After installing, check it with <code>fission_cli --version</code>.</p>
+    <div class="release-row">
+      <!-- fission-release:begin v1.2.0 (tools/release/update_release.py writes this block) -->
+      <a href="https://github.com/fission-systems/Fission/releases/tag/v1.2.0" data-fission-release="v1.2.0">Latest release</a>
+      <span class="release-meta">v1.2.0 · 2026-12-14</span>
+      <a href="https://docs.fission-systems.dev/changelog/v1.2.0/">Release notes</a>
+      <!-- fission-release:end -->
+    </div>
+  </div>
+
+  <div class="picker" role="navigation" aria-label="Where do you want to use Fission?">
+    <a href="#terminal"><strong>Terminal</strong><span>macOS, Linux, Windows</span></a>
+    <a href="#ci"><strong>CI</strong><span>GitHub Actions</span></a>
+    <a href="#editors"><strong>Editors</strong><span>VS Code, Sublime Text</span></a>
+    <a href="#agents"><strong>AI agents</strong><span>Claude Code, Codex, Cursor, MCP</span></a>
+    <a href="#ghidra"><strong>Ghidra</strong><span>extension</span></a>
+    <a href="#python"><strong>Python</strong><span>SDK</span></a>
+    <a href="#browser"><strong>Browser</strong><span>no install</span></a>
+  </div>
+
+  <section id="terminal">
+    <h2>Terminal</h2>
+    <div class="channel">
+      <h3>Homebrew <span class="tag tag-stable">Stable</span></h3>
+      <p>macOS and Linux.</p>
+      <div class="install"><span class="p">$</span><code id="c-brew">brew install fission-systems/tap/fission-cli</code><button class="copy" data-copy="c-brew">Copy</button></div>
+      <p class="note">Source: <a href="https://github.com/fission-systems/homebrew-tap">fission-systems/homebrew-tap</a></p>
+    </div>
+    <div class="channel">
+      <h3>Install script <span class="tag tag-stable">Stable</span></h3>
+      <p>macOS, Linux and Android (Termux). Installs into <code>~/.local</code> and checks the download's SHA-256. <code>FISSION_PREFIX</code> changes the prefix; <code>FISSION_VERSION</code> pins a release.</p>
+      <div class="install"><span class="p">$</span><code id="c-sh">curl -fsSL https://raw.githubusercontent.com/fission-systems/Fission/main/install.sh | sh</code><button class="copy" data-copy="c-sh">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Debian and Ubuntu <span class="tag tag-stable">Stable</span></h3>
+      <p>glibc 2.35 or newer (Debian 12, Ubuntu 22.04 and later). On arm64, use <code>fission-cli_arm64.deb</code>.</p>
+      <div class="install"><span class="p">$</span><code id="c-deb">curl -fsSLO https://github.com/fission-systems/Fission/releases/latest/download/fission-cli_amd64.deb &amp;&amp; sudo apt install ./fission-cli_amd64.deb</code><button class="copy" data-copy="c-deb">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Fedora and openSUSE <span class="tag tag-stable">Stable</span></h3>
+      <p>On arm64, use <code>fission-cli.aarch64.rpm</code>.</p>
+      <div class="install"><span class="p">$</span><code id="c-rpm">sudo dnf install https://github.com/fission-systems/Fission/releases/latest/download/fission-cli.x86_64.rpm</code><button class="copy" data-copy="c-rpm">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Scoop <span class="tag tag-stable">Stable</span></h3>
+      <p>Windows.</p>
+      <div class="install"><span class="p">&gt;</span><code id="c-scoop">scoop bucket add fission https://github.com/fission-systems/scoop-bucket; scoop install fission/fission-cli</code><button class="copy" data-copy="c-scoop">Copy</button></div>
+      <p class="note">Source: <a href="https://github.com/fission-systems/scoop-bucket">fission-systems/scoop-bucket</a>. Checked in that bucket's release CI, not on a Windows machine of ours.</p>
+    </div>
+    <div class="channel">
+      <h3>mise <span class="tag tag-stable">Stable</span></h3>
+      <div class="install"><span class="p">$</span><code id="c-mise">mise use -g github:fission-systems/Fission</code><button class="copy" data-copy="c-mise">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>asdf <span class="tag tag-stable">Stable</span></h3>
+      <p>On asdf older than 0.16, the last step is <code>asdf global fission latest</code>.</p>
+      <div class="install"><span class="p">$</span><code id="c-asdf">asdf plugin add fission https://github.com/fission-systems/asdf-fission &amp;&amp; asdf install fission latest &amp;&amp; asdf set fission latest</code><button class="copy" data-copy="c-asdf">Copy</button></div>
+      <p class="note">Source: <a href="https://github.com/fission-systems/asdf-fission">fission-systems/asdf-fission</a></p>
+    </div>
+    <div class="channel">
+      <h3>aqua <span class="tag tag-review">In review</span></h3>
+      <p>Submitted to the aqua registry (<a href="https://github.com/aquaproj/aqua-registry/pull/66207">aquaproj/aqua-registry#66207</a>). Once it is merged:</p>
+      <div class="install"><span class="p">$</span><code id="c-aqua">aqua g -i fission-systems/Fission</code><button class="copy" data-copy="c-aqua">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Container <span class="tag tag-stable">Stable</span></h3>
+      <div class="install"><span class="p">$</span><code id="c-docker">docker run --rm -v "$PWD":/work -w /work ghcr.io/fission-systems/fission:latest info ./your-binary</code><button class="copy" data-copy="c-docker">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Nix <span class="tag tag-stable">Stable</span></h3>
+      <p>Builds from source with flakes. Checked in Fission's distribution CI.</p>
+      <div class="install"><span class="p">$</span><code id="c-nix">nix profile install github:fission-systems/Fission</code><button class="copy" data-copy="c-nix">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Cargo <span class="tag tag-stable">Stable</span></h3>
+      <p>Builds from source; <code>cargo binstall fission-cli --git https://github.com/fission-systems/Fission --bin fission_cli</code> downloads the release archive instead. Checked in Fission's distribution CI.</p>
+      <div class="install"><span class="p">$</span><code id="c-cargo">cargo install --locked --git https://github.com/fission-systems/Fission --tag v1.2.0 fission-cli</code><button class="copy" data-copy="c-cargo">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Release archives <span class="tag tag-stable">Stable</span></h3>
+      <p>Six targets on the <a href="https://github.com/fission-systems/Fission/releases/latest">releases page</a>: Linux x86-64 and arm64, Android arm64, macOS Apple silicon and Intel, Windows x64. Every asset is listed in <code>SHA256SUMS</code> and carries a signed build provenance (<code>gh attestation verify &lt;file&gt; --repo fission-systems/Fission</code>).</p>
+    </div>
+  </section>
+
+  <section id="ci">
+    <h2>CI</h2>
+    <div class="channel">
+      <h3>GitHub Actions <span class="tag tag-stable">Stable</span></h3>
+      <p>Installs <code>fission_cli</code> on the runner and checks the download's SHA-256. Linux, macOS and Windows runners.</p>
+      <pre class="block" id="c-action">- uses: fission-systems/setup-fission@v1
+- run: fission_cli --contract v1 info build/app --json</pre>
+      <p class="note">Source: <a href="https://github.com/fission-systems/setup-fission">fission-systems/setup-fission</a></p>
+    </div>
+  </section>
+
+  <section id="editors">
+    <h2>Editors</h2>
+    <div class="channel">
+      <h3>VS Code <span class="tag tag-stable">Stable</span></h3>
+      <p>Agent tools over MCP and a Decompile Function command. Install <em>Fission</em> (<code>fission-systems.fission-decompiler</code>) from the <a href="https://marketplace.visualstudio.com/items?itemName=fission-systems.fission-decompiler">Visual Studio Marketplace</a>, or from <a href="https://open-vsx.org/extension/fission-systems/fission-decompiler">Open VSX</a> for VSCodium, Cursor and Windsurf. Then run <strong>Fission: Install or Update fission_cli</strong>, or keep the one already on your <code>PATH</code>.</p>
+    </div>
+    <div class="channel">
+      <h3>Sublime Text <span class="tag tag-review">In review</span></h3>
+      <p>Decompile, disassemble and list strings from the command palette. Submitted to Package Control (<a href="https://github.com/sublimehq/package_control_channel/pull/9716">sublimehq/package_control_channel#9716</a>); until it is listed, add <code>https://github.com/fission-systems/sublime-fission</code> with <strong>Package Control: Add Repository</strong>, then install <em>Fission</em>.</p>
+    </div>
+  </section>
+
+  <section id="agents">
+    <h2>AI agents</h2>
+    <p class="note">Every plugin starts Fission's MCP server, <code>fission_cli mcp</code> (27 tools: functions, decompile, xrefs, emulate, verify, patch…), and ships the <code>fission-cli</code> skill where the tool has skills. Install <code>fission_cli</code> first.</p>
+    <div class="channel">
+      <h3>Claude Code <span class="tag tag-stable">Stable</span></h3>
+      <div class="install"><span class="p">&gt;</span><code id="c-claude">/plugin marketplace add fission-systems/fission-integrations</code><button class="copy" data-copy="c-claude">Copy</button></div>
+      <div class="install"><span class="p">&gt;</span><code id="c-claude2">/plugin install fission@fission</code><button class="copy" data-copy="c-claude2">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Codex <span class="tag tag-stable">Stable</span></h3>
+      <div class="install"><span class="p">$</span><code id="c-codex">codex plugin marketplace add fission-systems/fission-integrations &amp;&amp; codex plugin add fission@fission</code><button class="copy" data-copy="c-codex">Copy</button></div>
+    </div>
+    <div class="channel">
+      <h3>Cursor, OpenCode and Orca <span class="tag tag-stable">Stable</span></h3>
+      <p>Cursor: add <code>fission-systems/fission-integrations</code> as a plugin marketplace. OpenCode: copy the <code>mcp</code> entry and <code>skills/</code> from <a href="https://github.com/fission-systems/fission-integrations/tree/main/integrations/opencode"><code>integrations/opencode</code></a>. Orca: Plugins → <code>fission-systems/orca-fission</code>.</p>
+      <p class="note">We have not installed these three ourselves for this page; their manifests are checked in <a href="https://github.com/fission-systems/fission-integrations">fission-integrations</a>' CI.</p>
+    </div>
+    <div class="channel">
+      <h3>Any MCP client <span class="tag tag-stable">Stable</span></h3>
+      <pre class="block" id="c-mcp">{"mcpServers": {"fission": {"command": "fission_cli", "args": ["mcp"]}}}</pre>
+      <p class="note">Listed in the <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=fission">official MCP Registry</a> as <code>io.github.fission-systems/fission</code> and on <a href="https://glama.ai/mcp/servers/fission-systems/Fission">Glama</a>.</p>
+    </div>
+  </section>
+
+  <section id="ghidra">
+    <h2>Ghidra</h2>
+    <div class="channel">
+      <h3>fission-ghidra <span class="tag tag-early">Early</span></h3>
+      <p>A Ghidra 12.2 extension that shows Fission's decompilation of the current function in its own panel, next to Ghidra's. First phase (P0); no release yet, so build it from source, install it with <strong>File → Install Extensions</strong>, and <code>pip install fission-python</code> into the Python it uses.</p>
+      <div class="install"><span class="p">$</span><code id="c-ghidra">"$GHIDRA_INSTALL_DIR/support/gradle/gradlew" -p . buildExtension</code><button class="copy" data-copy="c-ghidra">Copy</button></div>
+      <p class="note">Source and status: <a href="https://github.com/fission-systems/fission-ghidra">fission-systems/fission-ghidra</a>. Not yet built and tried by us for this page.</p>
+    </div>
+  </section>
+
+  <section id="python">
+    <h2>Python</h2>
+    <div class="channel">
+      <h3>fission-python <span class="tag tag-early">Early</span></h3>
+      <p>Python bindings and SDK (version 0.1.0).</p>
+      <div class="install"><span class="p">$</span><code id="c-pip">pip install fission-python</code><button class="copy" data-copy="c-pip">Copy</button></div>
+      <p class="note">Source: <a href="https://github.com/fission-systems/fission-python">fission-systems/fission-python</a></p>
+    </div>
+  </section>
+
+  <section id="browser">
+    <h2>Browser</h2>
+    <div class="channel">
+      <h3>Fission Studio <span class="tag tag-stable">Stable</span></h3>
+      <p>Decompile, verify, emulate and patch an x86 ELF or PE file in the tab, with nothing to install. The file never leaves your machine. <a href="https://studio.fission-systems.dev/">Open Studio</a>.</p>
+    </div>
+  </section>
+
+  <p class="note" style="margin-top:40px">How each path above was checked: a real install on 2026-12-16: <code>fission_cli --version</code> for Homebrew, the install script, .deb, .rpm, asdf (0.14, with <code>asdf global</code>), mise and the container; <code>import fission</code> for Python; the plugin install succeeding for Claude Code and Codex. Otherwise the CI run of the channel's own repository where we could not run it (Scoop, Nix, Cargo, GitHub Actions). See also <a href="/ecosystem/">how the pieces fit together</a>.</p>
+
+  <footer>
+    <span>Fission · Apache-2.0</span>
+    <span><a href="https://github.com/fission-systems/Fission">GitHub</a> · <a href="https://docs.fission-systems.dev/">Docs</a> · <a href="/blog/">Blog</a> · <a href="/ecosystem/">Ecosystem</a> · <a href="https://bench.fission-systems.dev/">FreshBench</a> · <a href="https://discord.gg/grDMvFfDRx">Discord</a></span>
+  </footer>
+</div>
+<script src="/assets/copy.js"></script>
+</body>
+</html>
