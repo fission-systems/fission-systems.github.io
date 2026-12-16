@@ -42,10 +42,10 @@ T = [
   '<button class="copy" type="button" data-copy="cmd" data-done="복사됨">복사</button>',
   '<button class="copy" type="button" data-copy="cmd" data-done="コピーしました">コピー</button>',
   '<button class="copy" type="button" data-copy="cmd" data-done="已复制">复制</button>'),
- (">Other installs: deb, rpm, AUR, Nix, Cargo, archives</a>",
-  ">다른 설치 방법: deb, rpm, AUR, Nix, Cargo, 압축 파일</a>",
-  ">その他のインストール方法: deb、rpm、AUR、Nix、Cargo、アーカイブ</a>",
-  ">其他安装方式:deb、rpm、AUR、Nix、Cargo、压缩包</a>"),
+ (">Every way to install: Scoop, deb, rpm, Nix, Cargo, CI, editors, agents</a>",
+  ">모든 설치 방법: Scoop, deb, rpm, Nix, Cargo, CI, 에디터, 에이전트</a>",
+  ">すべてのインストール方法: Scoop、deb、rpm、Nix、Cargo、CI、エディター、エージェント</a>",
+  ">全部安装方式:Scoop、deb、rpm、Nix、Cargo、CI、编辑器、智能体</a>"),
  (">Latest release</a>", ">최신 릴리스</a>", ">最新リリース</a>", ">最新版本</a>"),
  (">Release notes</a>", ">릴리스 노트</a>", ">リリースノート</a>", ">发行说明</a>"),
  ('aria-label="fission_cli listing functions, decompiling a switch next to its source, the same call through the JSON contract, and verify checking the result"',
@@ -129,10 +129,13 @@ T = [
   '<li>可以在 <a href="https://www.patreon.com/c/Fissionsystem">Patreon</a> 上支持这项工作；无论是否支持，所有内容都免费并保持开源。</li>'),
  ('>Docs</a>', '>문서</a>', '>ドキュメント</a>', '>文档</a>'),
  ('>Blog</a>', '>블로그</a>', '>ブログ</a>', '>博客</a>'),
+ ('>Install</a>', '>설치</a>', '>インストール</a>', '>安装</a>'),
+ ('>Ecosystem</a>', '>생태계</a>', '>エコシステム</a>', '>生态系统</a>'),
 ]
 
 NAV_OLD = '      <a href="https://docs.fission-systems.dev/" class="hide-sm">Docs</a>\n'
-NAV_NEW = '      <a href="https://studio.fission-systems.dev/" class="hide-sm">Studio</a>\n' + NAV_OLD
+NAV_NEW = ('      <a href="https://studio.fission-systems.dev/" class="hide-sm">Studio</a>\n'
+           '      <a href="/install/">Install</a>\n' + NAV_OLD)
 
 SWITCH_CSS = ".langs{display:flex;gap:12px;flex-wrap:wrap}.langs a{text-decoration:none}.langs a[aria-current]{color:var(--fg);font-weight:500}\n"
 
