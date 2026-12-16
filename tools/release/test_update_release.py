@@ -51,6 +51,16 @@ class UpdateTest(unittest.TestCase):
                 self.assertIn("/changelog/v9.8.7/", after, p)
                 self.assertEqual(outside_block(after).replace("\n", ""), outside_block(before[p]).replace("\n", ""), p)
 
+    def test_install_page_gets_the_release_block(self):
+        """/install/ shows the same release as the landing pages."""
+        self.assertIn("install/index.html", ur.PAGES)
+        with SiteCopy() as site:
+            ur.main(["v9.8.7", "2031-01-02", "--site", str(site)])
+            text = (site / "install/index.html").read_text(encoding="utf-8")
+            self.assertEqual(text.count('data-fission-release="v9.8.7"'), 1)
+            self.assertIn("v9.8.7 · 2031-01-02", text)
+            self.assertIn('"softwareVersion": "9.8.7"', text)
+
     def test_second_run_is_a_no_op_and_a_newer_release_replaces_the_block(self):
         with SiteCopy() as site:
             ur.main(["v9.8.7", "2031-01-02", "--site", str(site)])

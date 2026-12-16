@@ -3,8 +3,8 @@
 
 Usage: update_release.py <tag> <YYYY-MM-DD> [--site .] [--allow-rollback]
 
-Each landing page (index.html, ko/, ja/, zh-CN/ and the English template)
-has one generated block in the hero's link row, between
+Each landing page (index.html, ko/, ja/, zh-CN/, the English template) and
+/install/ has one generated block in the hero's link row, between
 `<!-- fission-release:begin ... -->` and `<!-- fission-release:end -->`:
 a link to the release's page with its downloads, the version and date, and
 a link to its release notes. The labels come from the page's language. The
@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-PAGES = ("index.html", "ko/index.html", "ja/index.html", "zh-CN/index.html", "tools/i18n/template.en.html")
+PAGES = ("index.html", "ko/index.html", "ja/index.html", "zh-CN/index.html", "tools/i18n/template.en.html", "install/index.html")
 REPO = "https://github.com/fission-systems/Fission"
 DOCS = "https://docs.fission-systems.dev"
 TAG = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
