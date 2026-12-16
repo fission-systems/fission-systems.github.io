@@ -1,0 +1,5 @@
+claude: 2.1.347 (Claude Code)
+model: claude-sonnet-5-5
+fission_cli: fission_cli 1.2.0 (v1.2.0, commit b5ee43e544c521bac0f32748af8b692d2bc3b7a1)
+sample: ./compress, ncompress 4.2.4 built by ./build.sh; sha256 e5750a5ea4cc8f5569a7b2dbb15382af3ee2acddb76e06b6713e3ec05dd805fb
+captured: 2026-12-16T03:22:33Z on Darwin arm64
